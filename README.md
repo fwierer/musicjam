@@ -38,7 +38,34 @@ docker compose up -d --build --no-deps app
 docker compose ps
 ```
 
-The stack now contains six Docker services: frontend/gateway, Core, membership, YouTube, LLM and database. Do not remove the `membership_data` volume to restart the service; it contains the authoritative membership state.
+The stack now contains seven Docker services: frontend/gateway, Core, membership, RabbitMQ, YouTube, LLM and database. Do not remove the `membership_data` volume to restart the service; it contains the authoritative membership state.
+
+## Membership changes through RabbitMQ
+
+```text
+Membership --publish--> membership.changes (topic exchange)
+                                |
+                          member.* binding
+                                |
+                                v
+                    musicjam.membership.changes (queue)
+                                |
+                                v
+                         MusicJam Core (consumer)
+```
+
+RabbitMQ runs in its own container (`musicjam-rabbitmq`). Membership publishes `member.added`, `member.updated` and `member.removed`. Core subscribes through its durable queue and updates its membership snapshot, participant names, sessions and pending requests. HTTP remains the command path for room creation, joining, removal and live authorization; change notifications use RabbitMQ. Browsers keep using Core's existing endpoints.
+
+`backend/membership/events/events.go` declares the exchange and queue and implements publishing, acknowledgements and reconnects. `backend/membership/server/server.go` saves each change in the same JSON write as membership state (a persistent outbox) and retries publication until RabbitMQ confirms. `backend/membership_events.go` applies the subscribed changes in Core. Per-room revisions prevent duplicate or delayed messages and HTTP replies from restoring stale membership.
+
+The publisher also declares the durable queue binding, so messages queue even if Core is offline. RabbitMQ stores its data in `rabbitmq_data`; its hostname is fixed so recreating the container retains the same broker identity. Messages include internal session identities and stay on the trusted Docker network. AMQP port 5672 is internal. The management UI is available only locally at `http://localhost:15672` (development credentials: `musicjam` / `musicjam`). Both Go services use `RABBITMQ_URL`; leaving it unset disables messaging for native development.
+
+```powershell
+docker compose up -d --build rabbitmq membership app
+docker compose logs -f membership app
+```
+
+For the optional real-broker Go integration test, set `RABBITMQ_TEST_URL` to a separate disposable RabbitMQ instance and run `go test . -run TestRabbitMQMembershipDelivery -v` in `backend`. Never point this test at the active app broker: it uses the production queue names.
 
 ## YouTube API
 

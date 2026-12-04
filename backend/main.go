@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log"
 	"net"
 	"net/http"
@@ -43,6 +44,7 @@ func main() {
 		log.Fatal(err)
 	}
 	sessions = loadSessionsFromRooms(rooms)
+	startMembershipSubscription(context.Background())
 
 	port := strings.TrimSpace(os.Getenv("PORT"))
 	if port == "" {

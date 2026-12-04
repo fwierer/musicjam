@@ -2,34 +2,45 @@
 package server
 
 import (
+	"context"
 	crand "crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/FullStackKlerant/musicjam/backend/membership"
+	"github.com/FullStackKlerant/musicjam/backend/membership/events"
 )
 
 var validCode = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 
 type Server struct {
-	mu      sync.RWMutex
-	groups  map[string]*membership.Registry
-	dataDir string
+	mu        sync.RWMutex
+	groups    map[string]*membership.Registry
+	dataDir   string
+	revisions map[string]uint64
+	pending   map[string][]events.Change
+}
+
+type storedMembership struct {
+	membership.Snapshot
+	Pending []events.Change `json:"pending_events,omitempty"`
 }
 
 func New(dataDir string) (*Server, error) {
 	if err := os.MkdirAll(dataDir, 0700); err != nil {
 		return nil, err
 	}
-	server := &Server{groups: map[string]*membership.Registry{}, dataDir: dataDir}
+	server := &Server{groups: map[string]*membership.Registry{}, dataDir: dataDir, revisions: map[string]uint64{}, pending: map[string][]events.Change{}}
 	entries, err := os.ReadDir(dataDir)
 	if err != nil {
 		return nil, err
@@ -46,15 +57,17 @@ func New(dataDir string) (*Server, error) {
 		if err != nil {
 			return nil, err
 		}
-		var snapshot membership.Snapshot
-		if err = json.Unmarshal(data, &snapshot); err != nil {
+		var stored storedMembership
+		if err = json.Unmarshal(data, &stored); err != nil {
 			return nil, fmt.Errorf("invalid membership file %s", entry.Name())
 		}
-		registry, err := restore(snapshot)
+		registry, err := restore(stored.Snapshot)
 		if err != nil {
 			return nil, fmt.Errorf("invalid membership file %s: %w", entry.Name(), err)
 		}
 		server.groups[code] = registry
+		server.revisions[code] = stored.Revision
+		server.pending[code] = stored.Pending
 	}
 	return server, nil
 }
@@ -102,8 +115,14 @@ func snapshot(registry *membership.Registry) membership.Snapshot {
 }
 
 // Persist a complete new version before replacing the in-memory registry.
-func (server *Server) commit(code string, registry *membership.Registry) error {
-	data, err := json.MarshalIndent(snapshot(registry), "", "  ")
+func (server *Server) state(code string, registry *membership.Registry) membership.Snapshot {
+	state := snapshot(registry)
+	state.Revision = server.revisions[code]
+	return state
+}
+
+func (server *Server) persist(code string, state membership.Snapshot, pending []events.Change) error {
+	data, err := json.MarshalIndent(storedMembership{Snapshot: state, Pending: pending}, "", "  ")
 	if err != nil {
 		return err
 	}
@@ -114,8 +133,69 @@ func (server *Server) commit(code string, registry *membership.Registry) error {
 	if err = os.Rename(file+".tmp", file); err != nil {
 		return err
 	}
-	server.groups[code] = registry
 	return nil
+}
+
+func (server *Server) commit(code string, registry *membership.Registry, kind string) error {
+	state := snapshot(registry)
+	state.Revision = server.revisions[code] + 1
+	change := events.Change{ID: newID(), Type: kind, RoomCode: code, State: state}
+	pending := append(append([]events.Change(nil), server.pending[code]...), change)
+	if err := server.persist(code, state, pending); err != nil {
+		return err
+	}
+	server.groups[code], server.revisions[code], server.pending[code] = registry, state.Revision, pending
+	return nil
+}
+
+// Drain publishes outside the server lock. Removing a confirmed event preserves
+// concurrent changes. A crash before removal only causes a harmless redelivery.
+func (server *Server) Drain(ctx context.Context, publish func(context.Context, events.Change) error) error {
+	server.mu.RLock()
+	var batch []events.Change
+	for _, pending := range server.pending {
+		batch = append(batch, pending...)
+	}
+	server.mu.RUnlock()
+	for _, change := range batch {
+		if err := publish(ctx, change); err != nil {
+			return err
+		}
+		server.mu.Lock()
+		pending := server.pending[change.RoomCode]
+		remaining := make([]events.Change, 0, len(pending))
+		for _, item := range pending {
+			if item.ID != change.ID {
+				remaining = append(remaining, item)
+			}
+		}
+		err := server.persist(change.RoomCode, server.state(change.RoomCode, server.groups[change.RoomCode]), remaining)
+		if err == nil {
+			server.pending[change.RoomCode] = remaining
+		}
+		server.mu.Unlock()
+		if err != nil {
+			return err
+		}
+		log.Printf("published %s for room %s (revision %d)", change.Type, change.RoomCode, change.State.Revision)
+	}
+	return nil
+}
+
+func (server *Server) RunPublisher(ctx context.Context, publisher *events.Publisher) {
+	defer publisher.Close()
+	for ctx.Err() == nil {
+		delay := 250 * time.Millisecond
+		if err := server.Drain(ctx, publisher.Publish); err != nil {
+			log.Print("membership changes pending; retrying RabbitMQ publication")
+			delay = 2 * time.Second
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(delay):
+		}
+	}
 }
 
 func writeJSON(w http.ResponseWriter, data any) {
@@ -170,7 +250,7 @@ func (server *Server) bootstrap(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "room host conflict", 409)
 			return
 		}
-		writeJSON(w, snapshot(existing))
+		writeJSON(w, server.state(code, existing))
 		return
 	}
 	registry, err := restore(state)
@@ -178,11 +258,11 @@ func (server *Server) bootstrap(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), 400)
 		return
 	}
-	if err = server.commit(code, registry); err != nil {
+	if err = server.commit(code, registry, "member.added"); err != nil {
 		http.Error(w, "could not persist membership", 500)
 		return
 	}
-	writeJSON(w, snapshot(registry))
+	writeJSON(w, server.state(code, registry))
 }
 
 func (server *Server) add(w http.ResponseWriter, r *http.Request) {
@@ -207,12 +287,16 @@ func (server *Server) add(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	candidate := membership.Restore(registry.HostID(), registry.Members(), newID)
+	kind := "member.added"
+	if _, exists := registry.Member(body.UserID); exists {
+		kind = "member.updated"
+	}
 	candidate.Add(body.UserID, name)
-	if err = server.commit(code, candidate); err != nil {
+	if err = server.commit(code, candidate, kind); err != nil {
 		http.Error(w, "could not persist membership", 500)
 		return
 	}
-	writeJSON(w, snapshot(candidate))
+	writeJSON(w, server.state(code, candidate))
 }
 
 func (server *Server) list(w http.ResponseWriter, r *http.Request) {
@@ -271,9 +355,9 @@ func (server *Server) remove(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), 400)
 		return
 	}
-	if err = server.commit(code, candidate); err != nil {
+	if err = server.commit(code, candidate, "member.removed"); err != nil {
 		http.Error(w, "could not persist membership", 500)
 		return
 	}
-	writeJSON(w, membership.Removal{State: snapshot(candidate), UserID: removed.UserID, Name: removed.Name})
+	writeJSON(w, membership.Removal{State: server.state(code, candidate), UserID: removed.UserID, Name: removed.Name})
 }

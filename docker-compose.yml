@@ -18,6 +18,7 @@ services:
       - LLM_URL=http://llm:8082
       - YOUTUBE_URL=http://youtube:8081
       - MEMBERSHIP_URL=http://membership:8083
+      - RABBITMQ_URL=amqp://musicjam:musicjam@rabbitmq:5672/
       - PUBLIC_ORIGIN=${PUBLIC_ORIGIN:-}
       - HOST_IP=${HOST_IP:-}
     depends_on:
@@ -28,6 +29,8 @@ services:
       youtube:
         condition: service_started
       membership:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     restart: unless-stopped
 
@@ -69,6 +72,10 @@ services:
     environment:
       - PORT=8083
       - DATA_DIR=/app/data
+      - RABBITMQ_URL=amqp://musicjam:musicjam@rabbitmq:5672/
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
     volumes:
       - membership_data:/app/data
     healthcheck:
@@ -77,6 +84,27 @@ services:
       timeout: 3s
       retries: 5
       start_period: 5s
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: musicjam-rabbitmq
+    hostname: musicjam-rabbitmq
+    environment:
+      - RABBITMQ_DEFAULT_USER=musicjam
+      - RABBITMQ_DEFAULT_PASS=musicjam
+    expose:
+      - "5672"
+    ports:
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
     restart: unless-stopped
 
   db:
@@ -94,3 +122,4 @@ services:
 volumes:
   ollama_models:
   membership_data:
+  rabbitmq_data:

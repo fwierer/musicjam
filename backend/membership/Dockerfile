@@ -1,6 +1,7 @@
 FROM golang:1.26-alpine AS builder
 WORKDIR /src/backend
-COPY backend/go.mod ./
+COPY backend/go.mod backend/go.sum ./
+RUN go mod download
 COPY backend/membership/ ./membership/
 RUN CGO_ENABLED=0 GOOS=linux go build -o /out/membership-service ./membership/cmd/service
 

@@ -19,6 +19,7 @@ type Room struct {
 	roomCode           string
 	Name               string
 	membership         *membership.Registry
+	membershipRevision uint64
 	Queue              []Song
 	Genre              string
 	Requests           []*SongRequest
@@ -94,13 +95,18 @@ func (room *Room) IsHost(userID string) bool {
 
 // MembershipSnapshot is private transport data for the internal membership API.
 func (room *Room) MembershipSnapshot() membership.Snapshot {
-	return membership.Snapshot{HostID: room.membership.HostID(), Members: room.membership.Members()}
+	return membership.Snapshot{HostID: room.membership.HostID(), Members: room.membership.Members(), Revision: room.membershipRevision}
 }
 
 // RestoreMembership updates the Core's compatibility snapshot after a successful
 // service call; the remote membership service remains authoritative in Docker.
-func (room *Room) RestoreMembership(state membership.Snapshot) {
+func (room *Room) RestoreMembership(state membership.Snapshot) bool {
+	if state.Revision > 0 && state.Revision <= room.membershipRevision {
+		return false
+	}
 	room.membership = membership.Restore(state.HostID, state.Members, GenerateUUIDv4)
+	room.membershipRevision = state.Revision
+	return true
 }
 
 // SkipCurrentSong removes the active song (queue[0]) from the room's playback queue.
