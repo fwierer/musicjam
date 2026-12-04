@@ -6,9 +6,13 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/FullStackKlerant/musicjam/backend/membership"
 )
 
 func TestGenreAndRequestOrder(t *testing.T) {
@@ -63,12 +67,6 @@ func TestRoomPersistenceAndMembersUnit(t *testing.T) {
 	t.Cleanup(func() { DataDir = oldDir })
 	DataDir = t.TempDir()
 
-	if _, err := CleanName("   "); !errors.Is(err, ErrNameRequired) {
-		t.Fatalf("expected ErrNameRequired, got %v", err)
-	}
-	if _, err := CleanName(strings.Repeat("a", MaxNameLength+1)); !errors.Is(err, ErrNameTooLong) {
-		t.Fatalf("expected ErrNameTooLong, got %v", err)
-	}
 	if name, err := CleanRoomName("", "Alex"); err != nil || name != "Alex's Jam" {
 		t.Fatalf("expected default room name, got %q (%v)", name, err)
 	}
@@ -93,14 +91,21 @@ func TestRoomPersistenceAndMembersUnit(t *testing.T) {
 	if m, ok := restored.Member("guest-uid"); !ok || m.UserID != "guest-uid" || m.ID != guest.ID {
 		t.Fatalf("guest member not properly restored: %+v", m)
 	}
+	if !restored.IsHost("host-uid") || restored.IsHost("guest-uid") {
+		t.Fatal("host rights changed after loading persisted membership")
+	}
 	if len(restored.Members()) != 2 {
 		t.Fatalf("expected 2 members, got %d", len(restored.Members()))
 	}
-	if _, err := restored.RemoveMember(restored.MemberList()[0].ID); !errors.Is(err, ErrRemoveHost) {
+	if _, err := restored.RemoveMember(restored.MemberList()[0].ID); !errors.Is(err, membership.ErrRemoveHost) {
 		t.Fatalf("expected ErrRemoveHost, got %v", err)
 	}
 	if _, err := restored.RemoveMember(guest.ID); err != nil {
 		t.Fatalf("unexpected error removing guest: %v", err)
+	}
+	loadedAgain := LoadExistingRoomsFromDatabase(DataDir)[rm.Code()]
+	if loadedAgain == nil || len(loadedAgain.Members()) != 1 {
+		t.Fatal("member removal was not persisted")
 	}
 }
 
@@ -155,5 +160,47 @@ func TestRemoteDatabaseStoreRoundTrip(t *testing.T) {
 	}
 	if m, ok := restored.Member("guest-uid"); !ok || m.UserID != "guest-uid" || m.ID != guest.ID {
 		t.Fatalf("expected guest UserID restored, got %+v", m)
+	}
+}
+
+func TestLegacyRoomMembershipJSON(t *testing.T) {
+	oldDir, oldURL := DataDir, DBURL
+	t.Cleanup(func() { ConfigureStore(oldURL, oldDir) })
+	ConfigureStore("", t.TempDir())
+	// This is the on-disk contract used before the membership package existed.
+	data := []byte(`{
+		"room_code":"existing-room", "name":"Existing Jam", "host_id":"host-secret",
+		"members":{
+			"host-secret":{"id":"public-host","name":"Host","isHost":true},
+			"guest-secret":{"id":"public-guest","name":"Guest","isHost":false}
+		},
+		"queue":[], "genre":"Rock", "requests":[], "next_request":0, "updated_at":123
+	}`)
+	rm, ok := decodeRoomJSON(data, 0)
+	if !ok || !rm.IsHost("host-secret") || rm.IsHost("guest-secret") {
+		t.Fatal("existing room host rights were not restored")
+	}
+	guest, exists := rm.Member("guest-secret")
+	if !exists || guest.ID != "public-guest" || guest.UserID != "guest-secret" {
+		t.Fatalf("existing member identity changed: %+v", guest)
+	}
+	rm.Save()
+	saved, err := os.ReadFile(filepath.Join(DataDir, "room_existing-room.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var persisted struct {
+		HostID  string `json:"host_id"`
+		Members map[string]struct {
+			ID     string `json:"id"`
+			Name   string `json:"name"`
+			IsHost bool   `json:"isHost"`
+		} `json:"members"`
+	}
+	if err := json.Unmarshal(saved, &persisted); err != nil {
+		t.Fatal(err)
+	}
+	if persisted.HostID != "host-secret" || len(persisted.Members) != 2 || persisted.Members["guest-secret"].ID != "public-guest" || !persisted.Members["host-secret"].IsHost {
+		t.Fatal("saved room no longer matches the existing JSON contract")
 	}
 }

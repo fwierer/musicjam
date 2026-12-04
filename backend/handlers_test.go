@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/FullStackKlerant/musicjam/backend/membership"
 	"github.com/FullStackKlerant/musicjam/backend/room"
 )
 
@@ -50,9 +51,9 @@ func TestRoomMembersAndPersistence(t *testing.T) {
 			t.Fatalf("status = %d, want %d: %s", w.Code, want, w.Body.String())
 		}
 	}
-	readMembers := func(w *httptest.ResponseRecorder) []room.Member {
+	readMembers := func(w *httptest.ResponseRecorder) []membership.Member {
 		t.Helper()
-		var members []room.Member
+		var members []membership.Member
 		if err := json.Unmarshal(w.Body.Bytes(), &members); err != nil {
 			t.Fatal(err)
 		}

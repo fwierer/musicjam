@@ -17,12 +17,18 @@ services:
       - DB_URL=http://db:8084
       - LLM_URL=http://llm:8082
       - YOUTUBE_URL=http://youtube:8081
+      - MEMBERSHIP_URL=http://membership:8083
       - PUBLIC_ORIGIN=${PUBLIC_ORIGIN:-}
       - HOST_IP=${HOST_IP:-}
     depends_on:
-      - db
-      - llm
-      - youtube
+      db:
+        condition: service_started
+      llm:
+        condition: service_started
+      youtube:
+        condition: service_started
+      membership:
+        condition: service_healthy
     restart: unless-stopped
 
   youtube:
@@ -53,6 +59,26 @@ services:
       - ollama_models:/root/.ollama
     restart: unless-stopped
 
+  membership:
+    build:
+      context: .
+      dockerfile: backend/membership/Dockerfile
+    container_name: musicjam-membership
+    expose:
+      - "8083"
+    environment:
+      - PORT=8083
+      - DATA_DIR=/app/data
+    volumes:
+      - membership_data:/app/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8083/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
   db:
     build: ./backend/Database
     container_name: musicjam-db
@@ -67,3 +93,4 @@ services:
 
 volumes:
   ollama_models:
+  membership_data:

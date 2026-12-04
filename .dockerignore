@@ -8,3 +8,4 @@ backend/LLM/
 backend/YouTube/
 backend/Database/
 *.md
+backend/membership/data/

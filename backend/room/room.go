@@ -7,18 +7,18 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/FullStackKlerant/musicjam/backend/membership"
 )
 
 type Room struct {
 	mutex              sync.RWMutex
 	roomCode           string
 	Name               string
-	hostID             string
-	members            map[string]Member // key: user ID
+	membership         *membership.Registry
 	Queue              []Song
 	Genre              string
 	Requests           []*SongRequest
@@ -35,16 +35,13 @@ func NewRoom(hostUserID, hostName string, codeTaken func(string) bool) *Room {
 		code = GenerateUUIDv4()
 	}
 	room := &Room{
-		roomCode: code,
-		Name:     hostName + "'s Jam",
-		hostID:   hostUserID,
-		members:  map[string]Member{},
-		Queue:    []Song{},
-		Genre:    "Any",
-		Requests: []*SongRequest{},
+		roomCode:   code,
+		Name:       hostName + "'s Jam",
+		membership: membership.New(hostUserID, hostName, GenerateUUIDv4),
+		Queue:      []Song{},
+		Genre:      "Any",
+		Requests:   []*SongRequest{},
 	}
-	room.AddMember(hostUserID, hostName)
-	saveToJsonFile(room)
 	return room
 }
 
@@ -54,18 +51,13 @@ func (room *Room) Code() string {
 }
 
 // Member returns the member with the given secret user ID
-func (room *Room) Member(userID string) (Member, bool) {
-	m, ok := room.members[userID]
-	return m, ok
+func (room *Room) Member(userID string) (membership.Member, bool) {
+	return room.membership.Member(userID)
 }
 
 // Members returns a copy of the room's members keyed by secret user ID
-func (room *Room) Members() map[string]Member {
-	out := make(map[string]Member, len(room.members))
-	for userID, m := range room.members {
-		out[userID] = m
-	}
-	return out
+func (room *Room) Members() map[string]membership.Member {
+	return room.membership.Members()
 }
 
 // Save writes the current room state (including members, queue, and requests) to its JSON file
@@ -74,51 +66,41 @@ func (room *Room) Save() {
 }
 
 // AddMember adds a user to the room, or renames them if they already joined
-func (room *Room) AddMember(userID, name string) Member {
-	m, ok := room.members[userID]
-	if !ok {
-		m = Member{ID: GenerateUUIDv4(), UserID: userID, IsHost: room.IsHost(userID)}
-	}
-	m.Name = name
-	room.members[userID] = m
+func (room *Room) AddMember(userID, name string) membership.Member {
+	m := room.membership.Add(userID, name)
 	saveToJsonFile(room)
 	return m
 }
 
 // RemoveMember removes the member with the given public ID and returns them.
 // The host can't be removed, a room always needs its host.
-func (room *Room) RemoveMember(memberID string) (Member, error) {
-	for userID, m := range room.members {
-		if m.ID != memberID {
-			continue
-		}
-		if m.IsHost {
-			return Member{}, ErrRemoveHost
-		}
-		delete(room.members, userID)
-		saveToJsonFile(room)
-		return m, nil
+func (room *Room) RemoveMember(memberID string) (membership.Member, error) {
+	member, err := room.membership.Remove(memberID)
+	if err != nil {
+		return membership.Member{}, err
 	}
-	return Member{}, ErrMemberNotFound
+	saveToJsonFile(room)
+	return member, nil
 }
 
 // MemberList returns the members, host first, then by name
-func (room *Room) MemberList() []Member {
-	members := make([]Member, 0, len(room.members))
-	for _, m := range room.members {
-		members = append(members, m)
-	}
-	sort.Slice(members, func(i, j int) bool {
-		if members[i].IsHost != members[j].IsHost {
-			return members[i].IsHost
-		}
-		return members[i].Name < members[j].Name
-	})
-	return members
+func (room *Room) MemberList() []membership.Member {
+	return room.membership.List()
 }
 
 func (room *Room) IsHost(userID string) bool {
-	return room.hostID == userID
+	return room.membership.IsHost(userID)
+}
+
+// MembershipSnapshot is private transport data for the internal membership API.
+func (room *Room) MembershipSnapshot() membership.Snapshot {
+	return membership.Snapshot{HostID: room.membership.HostID(), Members: room.membership.Members()}
+}
+
+// RestoreMembership updates the Core's compatibility snapshot after a successful
+// service call; the remote membership service remains authoritative in Docker.
+func (room *Room) RestoreMembership(state membership.Snapshot) {
+	room.membership = membership.Restore(state.HostID, state.Members, GenerateUUIDv4)
 }
 
 // SkipCurrentSong removes the active song (queue[0]) from the room's playback queue.
@@ -187,15 +169,15 @@ type songRequestJSON struct {
 }
 
 type roomJSON struct {
-	RoomCode    string            `json:"room_code"`
-	Name        string            `json:"name,omitempty"`
-	HostID      string            `json:"host_id"`
-	Members     map[string]Member `json:"members"`
-	Queue       []Song            `json:"queue"`
-	Genre       string            `json:"genre"`
-	Requests    []songRequestJSON `json:"requests"`
-	NextRequest int               `json:"next_request"`
-	UpdatedAt   int64             `json:"updated_at,omitempty"`
+	RoomCode    string                       `json:"room_code"`
+	Name        string                       `json:"name,omitempty"`
+	HostID      string                       `json:"host_id"`
+	Members     map[string]membership.Member `json:"members"`
+	Queue       []Song                       `json:"queue"`
+	Genre       string                       `json:"genre"`
+	Requests    []songRequestJSON            `json:"requests"`
+	NextRequest int                          `json:"next_request"`
+	UpdatedAt   int64                        `json:"updated_at,omitempty"`
 }
 
 func saveToJsonFile(room *Room) {
@@ -216,8 +198,8 @@ func saveToJsonFile(room *Room) {
 	roomData := roomJSON{
 		RoomCode:    room.roomCode,
 		Name:        room.Name,
-		HostID:      room.hostID,
-		Members:     room.members,
+		HostID:      room.membership.HostID(),
+		Members:     room.membership.Members(),
 		Queue:       room.Queue,
 		Genre:       room.Genre,
 		Requests:    requests,
@@ -253,14 +235,6 @@ func decodeRoomJSON(fileData []byte, fallbackUpdatedAt int64) (*Room, bool) {
 		return nil, false
 	}
 
-	if data.Members == nil {
-		data.Members = map[string]Member{}
-	}
-	// Restore each member's secret UserID from the JSON map key
-	for userID, m := range data.Members {
-		m.UserID = userID
-		data.Members[userID] = m
-	}
 	if data.Queue == nil {
 		data.Queue = []Song{}
 	}
@@ -291,8 +265,7 @@ func decodeRoomJSON(fileData []byte, fallbackUpdatedAt int64) (*Room, bool) {
 	return &Room{
 		roomCode:    data.RoomCode,
 		Name:        data.Name,
-		hostID:      data.HostID,
-		members:     data.Members,
+		membership:  membership.Restore(data.HostID, data.Members, GenerateUUIDv4),
 		Queue:       data.Queue,
 		Genre:       data.Genre,
 		Requests:    requests,

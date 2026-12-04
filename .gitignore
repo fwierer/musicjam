@@ -14,3 +14,4 @@ backend/data/
 # Local environment variables (contains secret API keys)
 .env
 
+backend/membership/data/

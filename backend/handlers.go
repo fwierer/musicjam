@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/FullStackKlerant/musicjam/backend/membership"
 	"github.com/FullStackKlerant/musicjam/backend/room"
 )
 
@@ -101,13 +102,16 @@ func currentCaller(w http.ResponseWriter, r *http.Request) (caller, bool) {
 		http.Error(w, "room not found", http.StatusNotFound)
 		return caller{}, false
 	}
+	if !authorizeMembership(w, c.Value, s) {
+		return caller{}, false
+	}
 	return caller{userID: c.Value, session: s, room: rm}, true
 }
 
 // currentHost is currentCaller for actions only the host of the room may take
 func currentHost(w http.ResponseWriter, r *http.Request) (caller, bool) {
 	c, ok := currentCaller(w, r)
-	if ok && !c.room.IsHost(c.userID) {
+	if ok && !c.session.IsHost {
 		http.Error(w, "only the host can do this", http.StatusForbidden)
 		return caller{}, false
 	}
@@ -117,7 +121,7 @@ func currentHost(w http.ResponseWriter, r *http.Request) (caller, bool) {
 // memberName reads the name every member must enter before creating or joining a room.
 // If it is missing or invalid it writes the error response and returns false.
 func memberName(w http.ResponseWriter, r *http.Request) (string, bool) {
-	name, err := room.CleanName(r.URL.Query().Get("name"))
+	name, err := membership.CleanName(r.URL.Query().Get("name"))
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return "", false
@@ -147,6 +151,14 @@ func createNewRoom(w http.ResponseWriter, r *http.Request) {
 		func(code string) bool { _, taken := rooms[code]; return taken })
 	newRoom.Name = roomName
 	newRoom.Genre = genre
+	if service := remoteMembership(); service != nil {
+		state, err := service.Bootstrap(newRoom.Code(), newRoom.MembershipSnapshot())
+		if err != nil {
+			membershipError(w, err)
+			return
+		}
+		newRoom.RestoreMembership(state)
+	}
 	newRoom.Save()
 	rooms[newRoom.Code()] = newRoom
 	log.Printf("room created\n%s", newRoom)
@@ -169,7 +181,10 @@ func joinRoom(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	userID := getUserID(w, r)
-	rm.AddMember(userID, name)
+	if err := addRoomMember(rm, userID, name); err != nil {
+		membershipError(w, err)
+		return
+	}
 	log.Printf("%q joined\n%s", name, rm)
 	sessions[userID] = &Session{Name: name, RoomCode: code, IsHost: rm.IsHost(userID)}
 	w.Header().Set("Content-Type", "application/json")
@@ -186,7 +201,16 @@ func getRoomMembers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(currentRoom.MemberList())
+	if service := remoteMembership(); service != nil {
+		members, err := service.List(code)
+		if err != nil {
+			membershipError(w, err)
+			return
+		}
+		json.NewEncoder(w).Encode(members)
+	} else {
+		json.NewEncoder(w).Encode(currentRoom.MemberList())
+	}
 }
 
 // removeRoomMember lets the host kick a member out of their room.
@@ -210,12 +234,16 @@ func removeRoomMember(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "missing member ID", http.StatusBadRequest)
 		return
 	}
-	removed, err := host.room.RemoveMember(body.MemberID)
-	if errors.Is(err, room.ErrMemberNotFound) {
+	removed, err := removeMember(host.room, host.userID, body.MemberID)
+	if errors.Is(err, membership.ErrMemberNotFound) {
 		http.Error(w, err.Error(), http.StatusNotFound)
 		return
 	}
 	if err != nil {
+		if remoteMembership() != nil {
+			membershipError(w, err)
+			return
+		}
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
@@ -245,6 +273,9 @@ func getSession(w http.ResponseWriter, r *http.Request) {
 	rm := rooms[currentSession.RoomCode]
 	if rm == nil {
 		http.Error(w, "room not found", http.StatusNotFound)
+		return
+	}
+	if !authorizeMembership(w, c.Value, currentSession) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -277,7 +308,7 @@ func handleQueue(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(rm.Queue)
 	case http.MethodDelete:
-		if !rm.IsHost(c.userID) {
+		if !c.session.IsHost {
 			http.Error(w, "only the host can advance playback", http.StatusForbidden)
 			return
 		}
@@ -374,7 +405,7 @@ func handleSongRequests(w http.ResponseWriter, r *http.Request) {
 func writeRequestState(w http.ResponseWriter, c caller) {
 	requests := make([]*room.SongRequest, 0)
 	for _, request := range c.room.Requests {
-		if c.room.IsHost(c.userID) || request.UserID == c.userID {
+		if c.session.IsHost || request.UserID == c.userID {
 			requests = append(requests, request)
 		}
 	}
@@ -459,6 +490,11 @@ func processSongRequests(rm *room.Room, engine songClassifier) {
 			decision = verdict{Decision: room.Review, Reason: "AI check or YouTube verification unavailable. Host review required."}
 		}
 		cancel()
+		if decision.Decision == room.Allow {
+			if err := checkRequesterMembership(rm.Code(), request.UserID); err != nil {
+				decision = verdict{Decision: room.Review, Reason: "Membership could not be verified. Host review required."}
+			}
+		}
 
 		mu.Lock()
 		if decision.Song.VideoID != "" && strings.TrimSpace(decision.Song.Title) != "" {
@@ -499,6 +535,10 @@ func decideSongRequest(w http.ResponseWriter, r *http.Request) {
 		session := sessions[request.UserID]
 		if session == nil || session.RoomCode != c.room.Code() {
 			http.Error(w, "requester is no longer in this room", http.StatusConflict)
+			return
+		}
+		if err := checkRequesterMembership(c.room.Code(), request.UserID); err != nil {
+			membershipError(w, err)
 			return
 		}
 	}

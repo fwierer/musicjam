@@ -14,6 +14,32 @@ Music Jam is a shared listening app for parties and get-togethers. One **host** 
 | Genre filter | Local Ollama model, structured JSON verdicts |
 | Hosting | Render or Railway (QR codes need HTTPS) |
 
+## Membership Microservice
+
+Participant data and host roles are owned by the separate `musicjam-membership` container on internal port `8083`. Jam Session Core calls it over HTTP through `MEMBERSHIP_URL=http://membership:8083`. The browser continues to use the existing Core endpoints, so no frontend change is required.
+
+- `Member` defines the public member ID, private session identity, name, and host role. Private session IDs are excluded from public JSON responses.
+- `CleanName` validates participant names.
+- `Registry` provides `Add`, `Remove`, `Member`, `Members`, `List`, `IsHost`, and `HostID`. It owns the per-room participant collection and protects the host from removal.
+- `New` creates a registry with its host; `Restore` reconstructs it from a detached persisted snapshot and preserves public IDs. The Core supplies its existing UUID generator.
+- All membership files live in `backend/membership/`: `server/` implements the service API and durable writes, `client/` is the Core HTTP adapter, and `cmd/service/main.go` starts the standalone executable. Its Dockerfile is in `backend/membership/Dockerfile`. The service shares the backend Go module and runs in its own container.
+- The service writes `membership_<room-id>.json` files to `/app/data`, stored in the `membership_data` Docker volume. It commits changes to disk before updating its in-memory state.
+- On first startup, Core migrates membership snapshots from existing room files. Existing service-owned data always wins, so restarting Core cannot resurrect a removed guest. Room JSON files retain compatibility snapshots for migration and native development.
+- Membership and host roles are checked against the service on protected Core requests. An unavailable configured service returns `503`; Core never falls back to cached permissions. Pending AI admissions and host approvals also check the requester.
+- The internal service API supports `PUT /rooms/{code}` (create-if-absent migration), `GET/POST /rooms/{code}/members`, `DELETE /rooms/{code}/members/{memberId}` and `POST /rooms/{code}/authorize`. Removal verifies the requesting host and cannot remove the host itself.
+- Internal snapshots contain private session IDs and must stay on the trusted Docker network. No membership port is published on the host. Browser-facing member lists omit those IDs.
+- Without `MEMBERSHIP_URL`, native development and unit tests explicitly use the in-process registry. Docker configures the separate service and waits for its healthcheck before starting Core.
+
+Build and start membership, then recreate only Core without restarting Ollama or the other services:
+
+```powershell
+docker compose up -d --build membership
+docker compose up -d --build --no-deps app
+docker compose ps
+```
+
+The stack now contains six Docker services: frontend/gateway, Core, membership, YouTube, LLM and database. Do not remove the `membership_data` volume to restart the service; it contains the authoritative membership state.
+
 ## YouTube API
 
 - **Search** goes through our backend (`/api/youtube/search`), which calls the YouTube Data API v3 `search` endpoint. This keeps the API key (`YOUTUBE_API_KEY`) on the server.

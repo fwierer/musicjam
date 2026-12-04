@@ -39,6 +39,9 @@ func main() {
 		_ = os.MkdirAll(room.DataDir, 0755)
 	}
 	rooms = room.LoadRooms()
+	if err := syncMembershipRooms(rooms); err != nil {
+		log.Fatal(err)
+	}
 	sessions = loadSessionsFromRooms(rooms)
 
 	port := strings.TrimSpace(os.Getenv("PORT"))
