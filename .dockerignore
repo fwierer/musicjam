@@ -6,6 +6,7 @@ documentation/
 frontend/
 backend/LLM/
 backend/YouTube/
+backend/FakeYouTube/
 backend/Database/
 *.md
 backend/membership/data/

@@ -16,7 +16,7 @@ services:
     environment:
       - DB_URL=http://db:8084
       - LLM_URL=http://llm:8082
-      - YOUTUBE_URL=http://youtube:8081
+      - YOUTUBE_URL=${YOUTUBE_URL:-http://youtube:8081}
       - MEMBERSHIP_URL=http://membership:8083
       - RABBITMQ_URL=amqp://musicjam:musicjam@rabbitmq:5672/
       - PUBLIC_ORIGIN=${PUBLIC_ORIGIN:-}
@@ -40,9 +40,28 @@ services:
     ports:
       - "8081:8081"
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       - PORT=8081
+      - YOUTUBE_API_BASE_URL=${YOUTUBE_API_BASE_URL:-}
+    restart: unless-stopped
+
+  fake-youtube:
+    build: ./backend/FakeYouTube
+    container_name: musicjam-fake-youtube
+    profiles:
+      - test
+    ports:
+      - "8085:8085"
+    environment:
+      - PORT=8085
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8085/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 3s
     restart: unless-stopped
 
   llm:
@@ -52,7 +71,7 @@ services:
       - "8082:8082"
     environment:
       - PORT=8082
-      - YOUTUBE_URL=http://youtube:8081
+      - YOUTUBE_URL=${YOUTUBE_URL:-http://youtube:8081}
       - OLLAMA_URL=http://127.0.0.1:11434
       - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen3:4b}
       - OLLAMA_AUTO_PULL=${OLLAMA_AUTO_PULL:-true}

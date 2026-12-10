@@ -211,4 +211,27 @@ func TestValidationAndMethodChecks(t *testing.T) {
 	if w.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d", w.Code)
 	}
+
+	// Default production upstream still requires YOUTUBE_API_KEY
+	t.Setenv("YOUTUBE_API_KEY", "")
+	t.Setenv("YOUTUBE_API_BASE_URL", "")
+	prodSrv := newYouTubeServer()
+	w = httptest.NewRecorder()
+	prodSrv.handleSearch(w, httptest.NewRequest(http.MethodGet, "/search?q=rock", nil))
+	if w.Code != http.StatusInternalServerError {
+		t.Fatalf("expected 500 when YOUTUBE_API_KEY missing against real YouTube, got %d", w.Code)
+	}
+
+	// Custom YOUTUBE_API_BASE_URL (e.g. fake-youtube test container) works without a real key
+	fakeUpstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(map[string]any{"items": []any{}})
+	}))
+	defer fakeUpstream.Close()
+	t.Setenv("YOUTUBE_API_BASE_URL", fakeUpstream.URL)
+	testSrv := newYouTubeServer()
+	w = httptest.NewRecorder()
+	testSrv.handleSearch(w, httptest.NewRequest(http.MethodGet, "/search?q=rock", nil))
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200 against custom YOUTUBE_API_BASE_URL without key, got %d: %s", w.Code, w.Body.String())
+	}
 }

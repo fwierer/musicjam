@@ -2,6 +2,80 @@
 
 Music Jam is a shared listening app for parties and get-togethers. One **host** device (a laptop or TV) plays the music. **Guests** join on their phones by scanning a QR code, search YouTube, and request songs for a shared queue. No account is needed. A local AI genre filter checks requests against the host's selected room genre, with uncertain requests reviewed by the host. Broader occasion-based moderation is planned.
 
+## Quick Start: Test Mode vs. Prod Mode
+
+### Test Mode (Fake YouTube API — zero Google quota)
+
+Use test mode for local QA, CI, and Locust load tests. It starts the dockerized `fake-youtube` bounded context (`backend/FakeYouTube`, port `8085`) under Docker Compose's `test` profile and points `musicjam-youtube` at it via `YOUTUBE_API_BASE_URL` — keeping the full `app` / `llm` / `youtube` pipeline active without burning YouTube Data API v3 quota or requiring a real `YOUTUBE_API_KEY`.
+
+1. **Start the stack in test mode:**
+
+   ```bash
+   # Linux / macOS (bash/zsh)
+   YOUTUBE_API_BASE_URL=http://fake-youtube:8085 docker compose --profile test up --build -d
+   ```
+
+   ```powershell
+   # Windows (PowerShell)
+   $env:YOUTUBE_API_BASE_URL="http://fake-youtube:8085"; docker compose --profile test up --build -d
+   ```
+
+   *(Alternatively, add `YOUTUBE_API_BASE_URL=http://fake-youtube:8085` to `.env` and run `docker compose --profile test up --build -d`. Remember to remove/comment it out before switching back to prod mode.)*
+
+2. **Verify test mode is active:**
+
+   ```bash
+   curl http://localhost:8085/healthz
+   curl "http://localhost:8081/search?q=queen"
+   ```
+
+   Built-in searchable terms include `queen`, `rock`, `metallica`, `beethoven`, `piano`, `daft punk`, `electronic`, `miles davis`, `jazz`, `lofi`, `hip-hop`, `ncs`, and wildcards (`all`, `music`, `song`, `test` — returning 5 tracks). All 8 tracks and 4 search queries in `tests/locustfile.py` are supported, plus `ageRestrVid` for negative lookup tests.
+
+3. **Run tests against test mode:**
+
+   ```bash
+   # Locust load / E2E tests (safe to enable live search via LOCUST_YT_SEARCH_MAX)
+   LOCUST_YT_SEARCH_MAX=1000 LOCUST_AI_GENRE_RATIO=0.5 locust -f tests/locustfile.py --headless -u 15 -r 3 -t 1m
+
+   # Or open the Locust Web UI at http://localhost:8089
+   LOCUST_YT_SEARCH_MAX=1000 locust -f tests/locustfile.py
+   ```
+
+   You can also open `http://localhost:8000` in your browser to test manually, or run Go unit tests without Docker:
+
+   ```bash
+   (cd backend/FakeYouTube && go test -race -v ./...) && (cd backend/YouTube && go test -race -v ./...)
+   ```
+
+### Prod Mode (Real YouTube Data API v3)
+
+1. **Ensure `.env` has your real `YOUTUBE_API_KEY` and does NOT set `YOUTUBE_API_BASE_URL`:**
+
+   ```env
+   YOUTUBE_API_KEY=your-real-youtube-api-key
+   ```
+
+2. **Stop `fake-youtube` (if previously running) and start the normal stack:**
+
+   ```bash
+   docker compose --profile test stop fake-youtube
+   docker compose up --build -d
+   ```
+
+   *(Or tear down everything cleanly first with `docker compose --profile test down` and then run `docker compose up --build -d`.)*
+
+3. **Test prod mode safely (without burning YouTube search quota):**
+
+   ```bash
+   # Smoke check API Gateway & YouTube service
+   curl http://localhost:8000/healthz
+
+   # Quota-safe Locust run (LOCUST_YT_SEARCH_MAX defaults to 0; uses cached 8-track pool)
+   LOCUST_YT_SEARCH_MAX=0 LOCUST_AI_GENRE_RATIO=0.5 locust -f tests/locustfile.py --headless -u 15 -r 3 -t 1m
+   ```
+
+   Open `http://localhost:8000` (or `http://<YOUR_LAN_IP>:8000`) to verify live YouTube search and playback in the browser.
+
 ## Tech stack
 
 | Part | Choice |

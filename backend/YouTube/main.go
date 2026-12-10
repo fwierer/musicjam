@@ -97,15 +97,20 @@ type youtubeServer struct {
 
 func newYouTubeServer() *youtubeServer {
 	baseURL := strings.TrimRight(os.Getenv("YOUTUBE_API_BASE_URL"), "/")
-	if baseURL == "" {
+	customBaseURL := baseURL != ""
+	if !customBaseURL {
 		baseURL = "https://www.googleapis.com"
+	}
+	apiKey := strings.TrimSpace(os.Getenv("YOUTUBE_API_KEY"))
+	if apiKey == "" && customBaseURL {
+		apiKey = "fake-youtube-test-key"
 	}
 	regionCode := strings.TrimSpace(os.Getenv("YOUTUBE_REGION"))
 	if regionCode == "" {
 		regionCode = "IT"
 	}
 	return &youtubeServer{
-		apiKey:     strings.TrimSpace(os.Getenv("YOUTUBE_API_KEY")),
+		apiKey:     apiKey,
 		regionCode: regionCode,
 		baseURL:    baseURL,
 		client:     &http.Client{Timeout: 10 * time.Second},
