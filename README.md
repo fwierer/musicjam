@@ -76,6 +76,71 @@ Use test mode for local QA, CI, and Locust load tests. It starts the dockerized 
 
    Open `http://localhost:8000` (or `http://<YOUR_LAN_IP>:8000`) to verify live YouTube search and playback in the browser.
 
+## Load Testing with Locust
+
+`tests/locustfile.py` uses `FastHttpUser` with a shared per-worker connection pool and cached IPv4 DNS resolution so Locust can saturate the backend instead of bottlenecking on a single Python core or `getaddrinfo` queue.
+
+1. **Start the stack in Test Mode** (zero YouTube API quota):
+
+   ```bash
+   # Optional: clear room JSON files left over from previous load runs so startup stays fast
+   rm -f database/room_*.json
+
+   YOUTUBE_API_BASE_URL=http://fake-youtube:8085 docker compose --profile test up --build -d
+   curl http://127.0.0.1:8000/healthz
+   ```
+
+2. **Run Locust across multiple CPU cores** (from the project root):
+
+   * **Web UI** (recommended for stepping up load gradually):
+
+     ```bash
+     # Linux / macOS: 8 worker processes, API-only traffic (skip Nginx static files)
+     LOCUST_LOAD_STATIC=0 locust -f tests/locustfile.py --processes 8
+     ```
+
+     Open `http://localhost:8089`, keep **Host** as `http://127.0.0.1:8000`, start with a baseline (e.g. `100` users, ramp `20`), and use **Edit** to ramp up in stages (`250` → `500` → `1000` → `2000` → `4000`). Keep total users within the worker connection pools (`workers × LOCUST_POOL_CONCURRENCY`, e.g. ≤ ~8,000 for 8 workers) rather than spawning 100k users in one process.
+
+     *(Note: `--processes` is supported on Linux/macOS; on Windows, omit `--processes` or run one `--master` and multiple `--worker` terminals.)*
+
+   * **Headless CLI** (auto-saves an HTML report):
+
+     ```bash
+     LOCUST_LOAD_STATIC=0 locust -f tests/locustfile.py --processes 8 --headless \
+       -u 1000 -r 100 -t 2m \
+       --html tests/locust_report.html
+     ```
+
+3. **Environment variables** (all optional):
+
+   | Env var | Default | Effect |
+   |---|---|---|
+   | `LOCUST_DEFAULT_HOST` | `http://127.0.0.1:8000` | Default target URL |
+   | `LOCUST_LOAD_STATIC` | `1` | Set to `0` to skip Nginx HTML/CSS/JS so 100% of load hits the Go API |
+   | `LOCUST_CONNECT_TIMEOUT` | `2.0` | Socket connect timeout in seconds |
+   | `LOCUST_READ_TIMEOUT` | `5.0` | Socket read timeout in seconds (lower e.g. to `2.0` for stricter SLA failures) |
+   | `LOCUST_AI_GENRE_RATIO` | `0.5` | Fraction of rooms using AI genre moderation (`0` = pure core/membership/db load) |
+   | `LOCUST_YT_SEARCH_MAX` | `0` | Cap on `/api/youtube/search` calls (safe to raise e.g. to `1000` in Test Mode) |
+   | `LOCUST_POOL_CONCURRENCY` | `1024` | Shared keep-alive TCP pool size per worker process (`0` = per-user pools) |
+   | `LOCUST_DNS_CACHE_TTL` | `60.0` | Seconds to cache resolved addresses per worker |
+   | `LOCUST_DISABLE_IPV6` | `1` | Prefer IPv4 resolution (avoids failed `::1` attempts on IPv4-only Docker ports) |
+   | `LOCUST_TASK_RPS` | `0` | Per-user task RPS cap (`0` = no wait time between tasks) |
+
+   Example combining full API + fake YouTube search + a stricter 2 s read timeout:
+
+   ```bash
+   LOCUST_LOAD_STATIC=0 LOCUST_YT_SEARCH_MAX=1000 LOCUST_READ_TIMEOUT=2.0 \
+     locust -f tests/locustfile.py --processes 8
+   ```
+
+4. **Tear down when finished:**
+
+   Press `Ctrl+C` in Locust, then optionally stop the containers:
+
+   ```bash
+   docker compose --profile test down
+   ```
+
 ## Tech stack
 
 | Part | Choice |

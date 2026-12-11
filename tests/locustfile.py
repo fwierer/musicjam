@@ -33,10 +33,19 @@ Environment variables (all optional):
   - LOCUST_TASK_RPS         Float >= 0 (default: 0). Target tasks/sec per user via
                             constant_throughput. Set to 0 for no wait time (constant(0)),
                             removing closed-loop sleep self-throttling.
+  - LOCUST_POOL_CONCURRENCY Int >= 0 (default: 1024). Shared FastHttpUser TCP connection
+                            pool size per worker process. Set to 0 for per-user pools.
+  - LOCUST_DNS_CACHE_TTL    Float >= 0 (default: 60.0). Seconds to cache resolved host
+                            addresses per worker, preventing gevent getaddrinfo queueing.
+  - LOCUST_DISABLE_IPV6     "1" or "0" (default: "1"). Prefer IPv4 resolution (avoids
+                            failed ::1 connect attempts against IPv4-only Docker ports).
 
 Usage examples:
-  # Web UI (http://localhost:8089) targeting http://localhost:8000:
-  locust -f tests/locustfile.py
+  # Web UI (http://localhost:8089) targeting http://127.0.0.1:8000 across 8 workers:
+  locust -f tests/locustfile.py --processes 8
+
+  # High-load API stress test (skip Nginx static files, push Go backend to failure):
+  LOCUST_LOAD_STATIC=0 locust -f tests/locustfile.py --processes 8 --headless -u 1000 -r 200 -t 1m
 
   # Headless 1-minute run (zero YouTube API quota):
   LOCUST_AI_GENRE_RATIO=0 locust -f tests/locustfile.py --headless -u 20 -r 4 -t 1m
@@ -56,7 +65,12 @@ import time
 from typing import Any
 from urllib.parse import urlencode
 
-from locust import HttpUser, constant, constant_throughput, task
+from gevent.lock import Semaphore
+import gevent.socket
+from geventhttpclient.client import HTTPClientPool
+from geventhttpclient.connectionpool import ConnectionPool
+from locust import constant, constant_throughput, events, task
+from locust.contrib.fasthttp import FAILURE_EXCEPTIONS, FastHttpUser
 
 
 # ---------------------------------------------------------------------------
@@ -94,15 +108,116 @@ def _env_int(name: str, default: int, minimum: int = 0) -> int:
     return max(minimum, value)
 
 
-DEFAULT_HOST = os.getenv("LOCUST_DEFAULT_HOST", "http://localhost:8000")
+DEFAULT_HOST = os.getenv("LOCUST_DEFAULT_HOST", "http://127.0.0.1:8000")
 AI_GENRE_RATIO = _env_float("LOCUST_AI_GENRE_RATIO", 0.5)
 YT_SEARCH_MAX = _env_int("LOCUST_YT_SEARCH_MAX", 0)
 LOAD_STATIC = os.getenv("LOCUST_LOAD_STATIC", "1").strip().lower() not in ("0", "false", "no")
 KICK_PROBABILITY = _env_float("LOCUST_KICK_PROBABILITY", 0.35)
 CONNECT_TIMEOUT = _env_float("LOCUST_CONNECT_TIMEOUT", 2.0, minimum=0.1, maximum=None)
 READ_TIMEOUT = _env_float("LOCUST_READ_TIMEOUT", 5.0, minimum=0.1, maximum=None)
-REQUEST_TIMEOUT: tuple[float, float] = (CONNECT_TIMEOUT, READ_TIMEOUT)
 TASK_RPS = _env_float("LOCUST_TASK_RPS", 0.0, minimum=0.0, maximum=None)
+POOL_CONCURRENCY = _env_int("LOCUST_POOL_CONCURRENCY", 1024, minimum=0)
+DNS_CACHE_TTL = _env_float("LOCUST_DNS_CACHE_TTL", 60.0, minimum=0.0, maximum=None)
+DISABLE_IPV6 = os.getenv("LOCUST_DISABLE_IPV6", "1").strip().lower() not in ("0", "false", "no")
+
+
+_DNS_CACHE: dict[tuple[str, int, int], tuple[float, list[Any]]] = {}
+_DNS_LOCKS: dict[tuple[str, int, int], Semaphore] = {}
+_DNS_CACHE_PID: int | None = None
+
+
+def _install_cached_dns_resolver() -> None:
+    """
+    Caches geventhttpclient DNS lookups per (host, port, family) inside each worker.
+
+    Prevents thousands of virtual users from queueing behind gevent's 10-thread
+    getaddrinfo ThreadPool (which runs before socket connect timeouts apply) and
+    avoids wasted IPv6 ::1 connection attempts when targeting IPv4-only Docker ports.
+    """
+    if getattr(ConnectionPool._resolve, "_musicjam_cached", False):
+        return
+
+    original_resolve = ConnectionPool._resolve
+
+    def _cached_resolve(self: ConnectionPool) -> list[Any]:
+        global _DNS_CACHE_PID
+        host = self._connection_host
+        port = self._connection_port
+        use_ipv4_only = (self.disable_ipv6 or DISABLE_IPV6) and ":" not in host
+        family = gevent.socket.AF_INET if use_ipv4_only else 0
+        if DNS_CACHE_TTL <= 0.0:
+            if use_ipv4_only and not self.disable_ipv6:
+                self.disable_ipv6 = True
+            return original_resolve(self)
+
+        pid = os.getpid()
+        if _DNS_CACHE_PID != pid:
+            _DNS_CACHE.clear()
+            _DNS_LOCKS.clear()
+            _DNS_CACHE_PID = pid
+
+        key = (host, port, family)
+        now = time.monotonic()
+        cached = _DNS_CACHE.get(key)
+        if cached is not None and now < cached[0]:
+            return cached[1]
+
+        lock = _DNS_LOCKS.get(key)
+        if lock is None:
+            lock = Semaphore(1)
+            _DNS_LOCKS[key] = lock
+
+        with lock:
+            now = time.monotonic()
+            cached = _DNS_CACHE.get(key)
+            if cached is not None and now < cached[0]:
+                return cached[1]
+            info = gevent.socket.getaddrinfo(
+                host,
+                port,
+                family,
+                gevent.socket.SOCK_STREAM,
+                gevent.socket.SOL_TCP,
+            )
+            _DNS_CACHE[key] = (time.monotonic() + DNS_CACHE_TTL, info)
+            return info
+
+    _cached_resolve._musicjam_cached = True  # type: ignore[attr-defined]
+    ConnectionPool._resolve = _cached_resolve  # type: ignore[method-assign]
+
+
+_install_cached_dns_resolver()
+
+
+_SHARED_CLIENT_POOL: HTTPClientPool | None = None
+_SHARED_CLIENT_POOL_PID: int | None = None
+
+
+def _get_shared_client_pool() -> HTTPClientPool | None:
+    """Returns a per-process shared HTTPClientPool (each user still has its own CookieJar)."""
+    global _SHARED_CLIENT_POOL, _SHARED_CLIENT_POOL_PID
+    if POOL_CONCURRENCY <= 0:
+        return None
+    pid = os.getpid()
+    if _SHARED_CLIENT_POOL is None or _SHARED_CLIENT_POOL_PID != pid:
+        _SHARED_CLIENT_POOL = HTTPClientPool(
+            concurrency=POOL_CONCURRENCY,
+            connection_timeout=CONNECT_TIMEOUT,
+            network_timeout=READ_TIMEOUT,
+            disable_ipv6=DISABLE_IPV6,
+            insecure=True,
+        )
+        _SHARED_CLIENT_POOL_PID = pid
+    return _SHARED_CLIENT_POOL
+
+
+@events.test_stop.add_listener
+def _close_shared_client_pool(**_kwargs: Any) -> None:
+    """Closes idle pooled sockets cleanly between Web UI runs."""
+    global _SHARED_CLIENT_POOL
+    if _SHARED_CLIENT_POOL is not None and _SHARED_CLIENT_POOL_PID == os.getpid():
+        _SHARED_CLIENT_POOL.close()
+        _SHARED_CLIENT_POOL = None
 
 
 def _build_wait_time():
@@ -256,36 +371,57 @@ def _next_participant_name(prefix: str) -> str:
 # ---------------------------------------------------------------------------
 
 
-class MusicJamBaseUser(HttpUser):
+class MusicJamBaseUser(FastHttpUser):
     abstract = True
     host = DEFAULT_HOST
     wait_time = _build_wait_time()
+    connection_timeout = CONNECT_TIMEOUT
+    network_timeout = READ_TIMEOUT
+    max_retries = 0
+    max_redirects = 5
+    concurrency = 1
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
+        self.client_pool = _get_shared_client_pool()
         super().__init__(*args, **kwargs)
+
+        original_send = self.client._send_request_safe_mode
         original_request = self.client.request
 
-        def _request_with_timeout(*req_args: Any, **req_kwargs: Any) -> Any:
-            req_kwargs.setdefault("timeout", REQUEST_TIMEOUT)
-            resp = original_request(*req_args, **req_kwargs)
-            transport_error = getattr(resp, "error", None)
-            if transport_error is not None:
-                original_failure = resp.failure
-                resp.failure = lambda exc=None: original_failure(transport_error)
+        def _send_with_clean_error(*send_args: Any, **send_kwargs: Any) -> Any:
+            resp = original_send(*send_args, **send_kwargs)
+            if getattr(resp, "status_code", 0) == 0:
+                err = getattr(resp, "error", None)
+                original_err = getattr(err, "original", None)
+                if original_err is not None and isinstance(original_err, FAILURE_EXCEPTIONS):
+                    resp.error = original_err
             return resp
 
-        self.client.request = _request_with_timeout  # type: ignore[method-assign]
+        def _request_with_clean_error(*req_args: Any, **req_kwargs: Any) -> Any:
+            resp = original_request(*req_args, **req_kwargs)
+            if getattr(resp, "status_code", 0) == 0:
+                transport_error = getattr(resp, "error", None)
+                if transport_error is not None:
+                    original_failure = resp.failure
+                    resp.failure = lambda exc=None: original_failure(transport_error)
+            return resp
+
+        self.client._send_request_safe_mode = _send_with_clean_error  # type: ignore[method-assign]
+        self.client.request = _request_with_clean_error  # type: ignore[method-assign]
+
+    def _clear_cookies(self) -> None:
+        self.client.cookiejar.clear()
 
     def _snapshot_user_cookies(self) -> list[Any]:
-        return [copy.copy(c) for c in self.client.cookies if c.name == "userId"]
+        return [copy.copy(c) for c in self.client.cookiejar if c.name == "userId"]
 
     def _has_user_cookie(self) -> bool:
-        return any(c.name == "userId" and bool(c.value) for c in self.client.cookies)
+        return any(c.name == "userId" and bool(c.value) for c in self.client.cookiejar)
 
     def _restore_user_cookies(self, cookies: list[Any]) -> None:
-        self.client.cookies.clear()
+        self.client.cookiejar.clear()
         for cookie in cookies:
-            self.client.cookies.set_cookie(copy.copy(cookie))
+            self.client.cookiejar.set_cookie(copy.copy(cookie))
 
     def _fetch_static_bundle(self, paths: list[tuple[str, str]]) -> None:
         """Loads HTML/CSS/JS files when LOCUST_LOAD_STATIC=1."""
@@ -344,7 +480,7 @@ class HostUser(MusicJamBaseUser):
             self.room_code = None
 
         # Start with a clean browser cookie jar when launching a brand-new jam session
-        self.client.cookies.clear()
+        self._clear_cookies()
         self.latest_queue = []
         self.latest_requests = []
         self.decided_requests.clear()
@@ -705,7 +841,7 @@ class HostUser(MusicJamBaseUser):
     def reconnect_host_session(self) -> None:
         """
         Simulates a temporary Wi-Fi drop on the host device:
-          1. Saves HttpOnly userId cookie & closes underlying connections
+          1. Saves & clears HttpOnly userId cookie (without tearing down pooled sockets)
           2. Runs /offline.html + /healthz + /api/genres recovery check
           3. Restores userId cookie and verifies GET /api/session restores host role & roomCode
         """
@@ -716,8 +852,7 @@ class HostUser(MusicJamBaseUser):
         if not saved_cookies:
             return
 
-        self.client.close()
-        self.client.cookies.clear()
+        self._clear_cookies()
 
         self._simulate_offline_probe(return_to="/host.html")
         self._restore_user_cookies(saved_cookies)
@@ -776,7 +911,7 @@ class GuestUser(MusicJamBaseUser):
             return False
 
         if not keep_existing_cookie:
-            self.client.cookies.clear()
+            self._clear_cookies()
             self.guest_name = _next_participant_name("Guest")
 
         target_code = entry.code
@@ -959,8 +1094,7 @@ class GuestUser(MusicJamBaseUser):
             saved_cookies = self._snapshot_user_cookies()
             expected_room = self.room_code
             if saved_cookies:
-                self.client.close()
-                self.client.cookies.clear()
+                self._clear_cookies()
                 self._simulate_offline_probe(return_to=f"/guest.html?code={expected_room}")
                 self._restore_user_cookies(saved_cookies)
 
@@ -1007,8 +1141,7 @@ class GuestUser(MusicJamBaseUser):
             return
 
         # Mode 3 (or fallback when not currently in a room): lost cookie -> 401 -> fresh join
-        self.client.close()
-        self.client.cookies.clear()
+        self._clear_cookies()
         self.room_code = None
 
         with self.client.get(
