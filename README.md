@@ -80,6 +80,8 @@ Use test mode for local QA, CI, and Locust load tests. It starts the dockerized 
 
 `tests/locustfile.py` uses `FastHttpUser` with a shared per-worker connection pool and cached IPv4 DNS resolution so Locust can saturate the backend instead of bottlenecking on a single Python core or `getaddrinfo` queue.
 
+> **Requirement:** To properly exhaust the Docker backend, run Locust with **at least 8 worker processes / CPU threads** (`--processes 8` or higher, or `--processes -1` to use all cores). Running with fewer workers bottlenecks Locust itself before the backend reaches saturation.
+
 1. **Start the stack in Test Mode** (zero YouTube API quota):
 
    ```bash
@@ -90,18 +92,18 @@ Use test mode for local QA, CI, and Locust load tests. It starts the dockerized 
    curl http://127.0.0.1:8000/healthz
    ```
 
-2. **Run Locust across multiple CPU cores** (from the project root):
+2. **Run Locust with at least 8 workers** (from the project root):
 
    * **Web UI** (recommended for stepping up load gradually):
 
      ```bash
-     # Linux / macOS: 8 worker processes, API-only traffic (skip Nginx static files)
+     # Linux / macOS: at least 8 worker processes, API-only traffic (skip Nginx static files)
      LOCUST_LOAD_STATIC=0 locust -f tests/locustfile.py --processes 8
      ```
 
-     Open `http://localhost:8089`, keep **Host** as `http://127.0.0.1:8000`, start with a baseline (e.g. `100` users, ramp `20`), and use **Edit** to ramp up in stages (`250` → `500` → `1000` → `2000` → `4000`). Keep total users within the worker connection pools (`workers × LOCUST_POOL_CONCURRENCY`, e.g. ≤ ~8,000 for 8 workers) rather than spawning 100k users in one process.
+     Open `http://localhost:8089`, keep **Host** as `http://127.0.0.1:8000`, start with a baseline (e.g. `100` users, ramp `20` — use at least `40` users with 8 workers so every worker gets at least one `HostUser`), and use **Edit** to ramp up in stages (`250` → `500` → `1000` → `2000` → `4000`). Keep total users within the worker connection pools (`workers × LOCUST_POOL_CONCURRENCY`, e.g. ≤ ~8,000 for 8 workers) rather than spawning 100k users in one process.
 
-     *(Note: `--processes` is supported on Linux/macOS; on Windows, omit `--processes` or run one `--master` and multiple `--worker` terminals.)*
+     *(Note: `--processes` is supported on Linux/macOS/WSL; on native Windows, start one `--master` terminal and at least 8 `--worker` terminals.)*
 
    * **Headless CLI** (auto-saves an HTML report):
 
