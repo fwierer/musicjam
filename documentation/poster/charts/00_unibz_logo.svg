@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 148" width="560" height="148" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+  <!-- Left: Trilingual University Name -->
+  <text x="12" y="52" font-size="21" fill="#007BE4" font-weight="500">Freie Universität Bozen</text>
+  <text x="12" y="83" font-size="21" fill="#007BE4" font-weight="500">Libera Università di Bolzano</text>
+  <text x="12" y="114" font-size="21" fill="#007BE4" font-weight="500">Università Liedia de Bulsan</text>
+
+  <!-- Right: Iconic unibz wordmark framed by top & bottom horizontal blue bars -->
+  <rect x="336" y="20" width="208" height="9" fill="#007BE4"/>
+  <text x="440" y="97" font-size="70" font-weight="700" fill="#007BE4" text-anchor="middle" letter-spacing="-1.5">unibz</text>
+  <rect x="336" y="115" width="208" height="9" fill="#007BE4"/>
+</svg>

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1080" width="1800" height="1080" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+  <rect x="0" y="0" width="1800" height="1080" rx="20" fill="#FFFFFF"/>
+  <rect x="16" y="16" width="1768" height="1048" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+
+  <!-- Message-driven Heading -->
+  <text x="56" y="72" font-size="31" font-weight="bold" fill="#0F172A">Peak 1,718 req/s at 800 Users &amp; 0% Failures up to 2,300 Concurrent Users</text>
+  <text x="56" y="108" font-size="20" fill="#475569">8-worker Locust E2E load benchmark (N = 113,100 requests across room join, queue poll, AI moderation &amp; auth checks)</text>
+
+  <!-- Operating Regime Shading (Top & Bottom) -->
+  <rect x="150" y="175" width="422.1" height="340" fill="#DCFCE7" fill-opacity="0.55"/>
+  <rect x="572.1" y="175" width="275.3" height="340" fill="#FEF3C7" fill-opacity="0.45"/>
+  <rect x="847.4" y="175" width="862.6" height="340" fill="#FEE2E2" fill-opacity="0.45"/>
+
+  <rect x="150" y="620" width="422.1" height="335" fill="#DCFCE7" fill-opacity="0.55"/>
+  <rect x="572.1" y="620" width="275.3" height="335" fill="#FEF3C7" fill-opacity="0.45"/>
+  <rect x="847.4" y="620" width="862.6" height="335" fill="#FEE2E2" fill-opacity="0.45"/>
+
+  <!-- Zone Labels -->
+  <text x="361.1" y="159" font-size="18" font-weight="bold" fill="#166534" text-anchor="middle">Zero-Error Zone (&lt;= 2,300 users: 0.0 fail/s)</text>
+  <text x="709.8" y="159" font-size="18" font-weight="bold" fill="#92400E" text-anchor="middle">Queueing Knee (2.3k-3.8k)</text>
+  <text x="1278.7" y="159" font-size="18" font-weight="bold" fill="#991B1B" text-anchor="middle">Timeout Saturation (&gt; 3,800 users: JSON I/O + Global Mutex)</text>
+
+  <!-- Grid -->
+  <line x1="150.0" y1="175" x2="150.0" y2="515" stroke="#E2E8F0" stroke-width="1.5"/><line x1="150.0" y1="620" x2="150.0" y2="955" stroke="#E2E8F0" stroke-width="1.5"/><text x="150.0" y="989" font-size="18" fill="#334155" text-anchor="middle">0</text><line x1="333.5" y1="175" x2="333.5" y2="515" stroke="#E2E8F0" stroke-width="1.5"/><line x1="333.5" y1="620" x2="333.5" y2="955" stroke="#E2E8F0" stroke-width="1.5"/><text x="333.5" y="989" font-size="18" fill="#334155" text-anchor="middle">1,000</text><line x1="517.1" y1="175" x2="517.1" y2="515" stroke="#E2E8F0" stroke-width="1.5"/><line x1="517.1" y1="620" x2="517.1" y2="955" stroke="#E2E8F0" stroke-width="1.5"/><text x="517.1" y="989" font-size="18" fill="#334155" text-anchor="middle">2,000</text><line x1="700.6" y1="175" x2="700.6" y2="515" stroke="#E2E8F0" stroke-width="1.5"/><line x1="700.6" y1="620" x2="700.6" y2="955" stroke="#E2E8F0" stroke-width="1.5"/><text x="700.6" y="989" font-size="18" fill="#334155" text-anchor="middle">3,000</text><line x1="884.1" y1="175" x2="884.1" y2="515" stroke="#E2E8F0" stroke-width="1.5"/><line x1="884.1" y1="620" x2="884.1" y2="955" stroke="#E2E8F0" stroke-width="1.5"/><text x="884.1" y="989" font-size="18" fill="#334155" text-anchor="middle">4,000</text><line x1="1067.6" y1="175" x2="1067.6" y2="515" stroke="#E2E8F0" stroke-width="1.5"/><line x1="1067.6" y1="620" x2="1067.6" y2="955" stroke="#E2E8F0" stroke-width="1.5"/><text x="1067.6" y="989" font-size="18" fill="#334155" text-anchor="middle">5,000</text><line x1="1251.2" y1="175" x2="1251.2" y2="515" stroke="#E2E8F0" stroke-width="1.5"/><line x1="1251.2" y1="620" x2="1251.2" y2="955" stroke="#E2E8F0" stroke-width="1.5"/><text x="1251.2" y="989" font-size="18" fill="#334155" text-anchor="middle">6,000</text><line x1="1434.7" y1="175" x2="1434.7" y2="515" stroke="#E2E8F0" stroke-width="1.5"/><line x1="1434.7" y1="620" x2="1434.7" y2="955" stroke="#E2E8F0" stroke-width="1.5"/><text x="1434.7" y="989" font-size="18" fill="#334155" text-anchor="middle">7,000</text><line x1="1618.2" y1="175" x2="1618.2" y2="515" stroke="#E2E8F0" stroke-width="1.5"/><line x1="1618.2" y1="620" x2="1618.2" y2="955" stroke="#E2E8F0" stroke-width="1.5"/><text x="1618.2" y="989" font-size="18" fill="#334155" text-anchor="middle">8,000</text><line x1="150" y1="515.0" x2="1710" y2="515.0" stroke="#CBD5E1" stroke-width="1.5"/><text x="134" y="521.0" font-size="18" fill="#334155" text-anchor="end">0</text><line x1="150" y1="430.0" x2="1710" y2="430.0" stroke="#CBD5E1" stroke-width="1.5"/><text x="134" y="436.0" font-size="18" fill="#334155" text-anchor="end">700</text><line x1="150" y1="345.0" x2="1710" y2="345.0" stroke="#CBD5E1" stroke-width="1.5"/><text x="134" y="351.0" font-size="18" fill="#334155" text-anchor="end">1,400</text><line x1="150" y1="260.0" x2="1710" y2="260.0" stroke="#CBD5E1" stroke-width="1.5"/><text x="134" y="266.0" font-size="18" fill="#334155" text-anchor="end">2,100</text><line x1="150" y1="175.0" x2="1710" y2="175.0" stroke="#CBD5E1" stroke-width="1.5"/><text x="134" y="181.0" font-size="18" fill="#334155" text-anchor="end">2,800</text><line x1="150" y1="955.0" x2="1710" y2="955.0" stroke="#CBD5E1" stroke-width="1.5"/><text x="134" y="961.0" font-size="18" fill="#334155" text-anchor="end">0</text><line x1="150" y1="888.0" x2="1710" y2="888.0" stroke="#CBD5E1" stroke-width="1.5"/><text x="134" y="894.0" font-size="18" fill="#334155" text-anchor="end">1,500</text><line x1="150" y1="821.0" x2="1710" y2="821.0" stroke="#CBD5E1" stroke-width="1.5"/><text x="134" y="827.0" font-size="18" fill="#334155" text-anchor="end">3,000</text><line x1="150" y1="754.0" x2="1710" y2="754.0" stroke="#CBD5E1" stroke-width="1.5"/><text x="134" y="760.0" font-size="18" fill="#334155" text-anchor="end">4,500</text><line x1="150" y1="687.0" x2="1710" y2="687.0" stroke="#CBD5E1" stroke-width="1.5"/><text x="134" y="693.0" font-size="18" fill="#334155" text-anchor="end">6,000</text><line x1="150" y1="620.0" x2="1710" y2="620.0" stroke="#CBD5E1" stroke-width="1.5"/><text x="134" y="626.0" font-size="18" fill="#334155" text-anchor="end">7,500</text>
+
+  <!-- Regime Dividers -->
+  <line x1="572.1" y1="175" x2="572.1" y2="955" stroke="#16A34A" stroke-width="2.5" stroke-dasharray="8,6"/>
+  <line x1="847.4" y1="175" x2="847.4" y2="955" stroke="#DC2626" stroke-width="2.5" stroke-dasharray="8,6"/>
+
+  <!-- 5,000 ms Read Timeout Threshold -->
+  <line x1="150" y1="731.7" x2="1710" y2="731.7" stroke="#991B1B" stroke-width="2.5" stroke-dasharray="10,6"/>
+  <rect x="620" y="697.7" width="374" height="28" rx="6" fill="#FEE2E2" stroke="#EF4444" stroke-width="1"/>
+  <text x="632" y="717.7" font-size="16" font-weight="bold" fill="#991B1B">5,000 ms Client Read Timeout SLA</text>
+
+  <!-- Axes Borders -->
+  <rect x="150" y="175" width="1560" height="340" fill="none" stroke="#334155" stroke-width="2"/>
+  <rect x="150" y="620" width="1560" height="335" fill="none" stroke="#334155" stroke-width="2"/>
+
+  <!-- Data Curves -->
+  <polyline fill="none" stroke="#1D4ED8" stroke-width="4.5" points="205.1,515.0 296.8,306.4 388.6,356.5 480.4,417.0 572.1,426.3 663.9,422.4 755.6,417.4 842.8,430.1 939.2,430.4 1030.9,414.1 1111.3,390.9 1214.5,381.1 1304.0,361.1 1379.6,346.7 1487.4,361.2 1563.2,303.0 1657.3,206.4"/>
+  <polyline fill="none" stroke="#DC2626" stroke-width="4.5" points="205.1,515.0 296.8,515.0 388.6,515.0 480.4,515.0 572.1,515.0 663.9,515.0 755.6,514.9 842.8,514.8 939.2,508.8 1030.9,466.4 1111.3,414.7 1214.5,404.8 1304.0,389.9 1379.6,367.8 1487.4,373.5 1563.2,303.0 1657.3,206.4"/>
+  <polyline fill="none" stroke="#059669" stroke-width="4.5" points="205.1,954.9 296.8,950.9 388.6,947.4 480.4,901.4 572.1,865.7 663.9,843.3 755.6,834.4 842.8,762.9 939.2,749.5 1030.9,731.7 1111.3,731.7 1214.5,731.7 1304.0,731.7 1379.6,731.7 1487.4,731.7 1563.2,865.7 1657.3,865.7"/>
+  <polyline fill="none" stroke="#D97706" stroke-width="4.5" points="205.1,953.4 296.8,916.1 388.6,905.9 480.4,861.2 572.1,834.4 663.9,829.9 755.6,758.5 842.8,736.1 939.2,731.7 1030.9,731.7 1111.3,731.7 1214.5,727.2 1304.0,727.2 1379.6,731.7 1487.4,691.5 1563.2,628.9 1657.3,682.5"/>
+
+  <circle cx="205.1" cy="515.0" r="5.5" fill="#1D4ED8"/><circle cx="205.1" cy="515.0" r="5.5" fill="#DC2626"/><circle cx="205.1" cy="954.9" r="5.5" fill="#059669"/><circle cx="205.1" cy="953.4" r="5.5" fill="#D97706"/><circle cx="296.8" cy="306.4" r="5.5" fill="#1D4ED8"/><circle cx="296.8" cy="515.0" r="5.5" fill="#DC2626"/><circle cx="296.8" cy="950.9" r="5.5" fill="#059669"/><circle cx="296.8" cy="916.1" r="5.5" fill="#D97706"/><circle cx="388.6" cy="356.5" r="5.5" fill="#1D4ED8"/><circle cx="388.6" cy="515.0" r="5.5" fill="#DC2626"/><circle cx="388.6" cy="947.4" r="5.5" fill="#059669"/><circle cx="388.6" cy="905.9" r="5.5" fill="#D97706"/><circle cx="480.4" cy="417.0" r="5.5" fill="#1D4ED8"/><circle cx="480.4" cy="515.0" r="5.5" fill="#DC2626"/><circle cx="480.4" cy="901.4" r="5.5" fill="#059669"/><circle cx="480.4" cy="861.2" r="5.5" fill="#D97706"/><circle cx="572.1" cy="426.3" r="5.5" fill="#1D4ED8"/><circle cx="572.1" cy="515.0" r="5.5" fill="#DC2626"/><circle cx="572.1" cy="865.7" r="5.5" fill="#059669"/><circle cx="572.1" cy="834.4" r="5.5" fill="#D97706"/><circle cx="663.9" cy="422.4" r="5.5" fill="#1D4ED8"/><circle cx="663.9" cy="515.0" r="5.5" fill="#DC2626"/><circle cx="663.9" cy="843.3" r="5.5" fill="#059669"/><circle cx="663.9" cy="829.9" r="5.5" fill="#D97706"/><circle cx="755.6" cy="417.4" r="5.5" fill="#1D4ED8"/><circle cx="755.6" cy="514.9" r="5.5" fill="#DC2626"/><circle cx="755.6" cy="834.4" r="5.5" fill="#059669"/><circle cx="755.6" cy="758.5" r="5.5" fill="#D97706"/><circle cx="842.8" cy="430.1" r="5.5" fill="#1D4ED8"/><circle cx="842.8" cy="514.8" r="5.5" fill="#DC2626"/><circle cx="842.8" cy="762.9" r="5.5" fill="#059669"/><circle cx="842.8" cy="736.1" r="5.5" fill="#D97706"/><circle cx="939.2" cy="430.4" r="5.5" fill="#1D4ED8"/><circle cx="939.2" cy="508.8" r="5.5" fill="#DC2626"/><circle cx="939.2" cy="749.5" r="5.5" fill="#059669"/><circle cx="939.2" cy="731.7" r="5.5" fill="#D97706"/><circle cx="1030.9" cy="414.1" r="5.5" fill="#1D4ED8"/><circle cx="1030.9" cy="466.4" r="5.5" fill="#DC2626"/><circle cx="1030.9" cy="731.7" r="5.5" fill="#059669"/><circle cx="1030.9" cy="731.7" r="5.5" fill="#D97706"/><circle cx="1111.3" cy="390.9" r="5.5" fill="#1D4ED8"/><circle cx="1111.3" cy="414.7" r="5.5" fill="#DC2626"/><circle cx="1111.3" cy="731.7" r="5.5" fill="#059669"/><circle cx="1111.3" cy="731.7" r="5.5" fill="#D97706"/><circle cx="1214.5" cy="381.1" r="5.5" fill="#1D4ED8"/><circle cx="1214.5" cy="404.8" r="5.5" fill="#DC2626"/><circle cx="1214.5" cy="731.7" r="5.5" fill="#059669"/><circle cx="1214.5" cy="727.2" r="5.5" fill="#D97706"/><circle cx="1304.0" cy="361.1" r="5.5" fill="#1D4ED8"/><circle cx="1304.0" cy="389.9" r="5.5" fill="#DC2626"/><circle cx="1304.0" cy="731.7" r="5.5" fill="#059669"/><circle cx="1304.0" cy="727.2" r="5.5" fill="#D97706"/><circle cx="1379.6" cy="346.7" r="5.5" fill="#1D4ED8"/><circle cx="1379.6" cy="367.8" r="5.5" fill="#DC2626"/><circle cx="1379.6" cy="731.7" r="5.5" fill="#059669"/><circle cx="1379.6" cy="731.7" r="5.5" fill="#D97706"/><circle cx="1487.4" cy="361.2" r="5.5" fill="#1D4ED8"/><circle cx="1487.4" cy="373.5" r="5.5" fill="#DC2626"/><circle cx="1487.4" cy="731.7" r="5.5" fill="#059669"/><circle cx="1487.4" cy="691.5" r="5.5" fill="#D97706"/><circle cx="1563.2" cy="303.0" r="5.5" fill="#1D4ED8"/><circle cx="1563.2" cy="303.0" r="5.5" fill="#DC2626"/><circle cx="1563.2" cy="865.7" r="5.5" fill="#059669"/><circle cx="1563.2" cy="628.9" r="5.5" fill="#D97706"/><circle cx="1657.3" cy="206.4" r="5.5" fill="#1D4ED8"/><circle cx="1657.3" cy="206.4" r="5.5" fill="#DC2626"/><circle cx="1657.3" cy="865.7" r="5.5" fill="#059669"/><circle cx="1657.3" cy="682.5" r="5.5" fill="#D97706"/>
+
+  <!-- Callout: Peak Valid Throughput -->
+  <circle cx="296.8" cy="306.4" r="10" fill="none" stroke="#1D4ED8" stroke-width="3"/>
+  <rect x="318.8" y="262.4" width="445" height="62" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2"/>
+  <text x="332.8" y="288.4" font-size="17" font-weight="bold" fill="#1E3A8A">Peak Valid Throughput: 1,718 req/s @ 800 users</text>
+  <text x="332.8" y="312.4" font-size="15" fill="#334155">0% failures | Median p50 = 91 ms | Tail p95 = 870 ms</text>
+
+  <!-- Callout: Latency @ 800 users -->
+  <rect x="206.8" y="775.9" width="290" height="42" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="2"/>
+  <line x1="296.8" y1="817.9" x2="296.8" y2="942.9" stroke="#059669" stroke-width="2"/>
+  <text x="220.8" y="802.9" font-size="16" font-weight="bold" fill="#065F46">p50 = 91 ms @ 800 users</text>
+
+  <!-- Axis Titles -->
+  <text x="48" y="345.0" font-size="20" font-weight="bold" fill="#0F172A" text-anchor="middle" transform="rotate(-90 48 345.0)">Throughput &amp; Errors (req/s)</text>
+  <text x="48" y="787.5" font-size="20" font-weight="bold" fill="#0F172A" text-anchor="middle" transform="rotate(-90 48 787.5)">Response Latency (ms)</text>
+  <text x="930.0" y="1028" font-size="22" font-weight="bold" fill="#0F172A" text-anchor="middle">Concurrent Simulated Party Users (Hosts + Guests across 8 Locust Worker Processes)</text>
+
+  <!-- Legends inside Panels (placed in open whitespace clear of all data points) -->
+  <rect x="860" y="191" width="420" height="74" rx="10" fill="#FFFFFF" fill-opacity="0.95" stroke="#CBD5E1" stroke-width="1.5"/>
+  <line x1="880" y1="215" x2="928" y2="215" stroke="#1D4ED8" stroke-width="4.5"/>
+  <text x="940" y="221" font-size="17" font-weight="bold" fill="#1E3A8A">Total Throughput (req/s)</text>
+  <line x1="880" y1="245" x2="928" y2="245" stroke="#DC2626" stroke-width="4.5"/>
+  <text x="940" y="251" font-size="17" font-weight="bold" fill="#991B1B">Failed / Timed-Out Requests (fail/s)</text>
+
+  <rect x="168" y="636" width="420" height="74" rx="10" fill="#FFFFFF" fill-opacity="0.95" stroke="#CBD5E1" stroke-width="1.5"/>
+  <line x1="188" y1="660" x2="236" y2="660" stroke="#059669" stroke-width="4.5"/>
+  <text x="248" y="666" font-size="17" font-weight="bold" fill="#065F46">Median Latency p50 (ms)</text>
+  <line x1="188" y1="690" x2="236" y2="690" stroke="#D97706" stroke-width="4.5"/>
+  <text x="248" y="696" font-size="17" font-weight="bold" fill="#92400E">95th Percentile Latency p95 (ms)</text>
+</svg>

@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 14 1772 952" width="1772" height="952" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="arrow-http" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8"/>
+    </marker>
+    <marker id="arrow-amqp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+    </marker>
+    <marker id="arrow-verify" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7C3AED"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0" y="0" width="1800" height="980" rx="20" fill="#FFFFFF"/>
+  <rect x="16" y="16" width="1768" height="948" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="56" y="72" font-size="32" font-weight="bold" fill="#0F172A">Containerized Bounded-Context Architecture (Docker Compose)</text>
+  <text x="56" y="108" font-size="20" fill="#475569">7 production microservices + zero-quota FakeYouTube test container, isolated behind an Nginx API Gateway</text>
+
+  <!-- Internal Docker Network Boundary -->
+  <rect x="386" y="132" width="1366" height="736" rx="18" fill="#EFF6FF" fill-opacity="0.55" stroke="#93C5FD" stroke-width="2.5" stroke-dasharray="10,7"/>
+  <text x="412" y="164" font-size="18" font-weight="bold" fill="#1E3A8A">Trusted Internal Docker Network (Direct HTTP + AMQP)</text>
+
+  <!-- External Browser Clients Box -->
+  <rect x="48" y="240" width="290" height="260" rx="14" fill="#FFFFFF" stroke="#334155" stroke-width="2.5"/>
+  <rect x="48" y="240" width="290" height="46" rx="14" fill="#1E293B"/>
+  <text x="193" y="270" font-size="20" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Host &amp; Guest Browsers</text>
+  <text x="70" y="316" font-size="18" font-weight="bold" fill="#0F172A">Host Device (Laptop / TV)</text>
+  <text x="70" y="344" font-size="16" fill="#475569">- Room creation &amp; LAN QR code</text>
+  <text x="70" y="368" font-size="16" fill="#475569">- YouTube IFrame audio playback</text>
+  <text x="70" y="392" font-size="16" fill="#475569">- AI review &amp; override controls</text>
+  <text x="70" y="430" font-size="18" font-weight="bold" fill="#0F172A">Guest Phones (No Login)</text>
+  <text x="70" y="456" font-size="16" fill="#475569">- Scan QR + HttpOnly cookie</text>
+  <text x="70" y="480" font-size="16" fill="#475569">- Search &amp; request tracks</text>
+
+  <!-- External YouTube IFrame Box -->
+  <rect x="48" y="560" width="290" height="126" rx="14" fill="#FFF1F2" stroke="#E11D48" stroke-width="2"/>
+  <text x="193" y="602" font-size="19" font-weight="bold" fill="#9F1239" text-anchor="middle">YouTube IFrame API</text>
+  <text x="193" y="632" font-size="16" fill="#881337" text-anchor="middle">External media stream &amp;</text>
+  <text x="193" y="656" font-size="16" fill="#881337" text-anchor="middle">embed error auto-skip</text>
+
+  <!-- 1. Nginx API Gateway -->
+  <rect x="422" y="300" width="256" height="180" rx="14" fill="#FFFFFF" stroke="#0284C7" stroke-width="3"/>
+  <rect x="422" y="300" width="256" height="46" rx="14" fill="#0284C7"/>
+  <text x="550" y="330" font-size="19" font-weight="bold" fill="#FFFFFF" text-anchor="middle">1. musicjam-frontend</text>
+  <text x="550" y="374" font-size="18" font-weight="bold" fill="#0F172A" text-anchor="middle">Nginx API Gateway</text>
+  <text x="550" y="402" font-size="16" fill="#334155" text-anchor="middle">Public Port :8000 -&gt; :80</text>
+  <text x="550" y="430" font-size="15" fill="#475569" text-anchor="middle">Static Bootstrap 5 / JS UI</text>
+  <text x="550" y="454" font-size="15" fill="#475569" text-anchor="middle">Proxies /api/* &amp; /healthz</text>
+
+  <!-- 2. Jam Session Core -->
+  <rect x="760" y="290" width="296" height="220" rx="14" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="3"/>
+  <rect x="760" y="290" width="296" height="46" rx="14" fill="#1D4ED8"/>
+  <text x="908" y="320" font-size="19" font-weight="bold" fill="#FFFFFF" text-anchor="middle">2. musicjam-app (Core)</text>
+  <text x="908" y="364" font-size="18" font-weight="bold" fill="#0F172A" text-anchor="middle">Go Jam Session Service</text>
+  <text x="782" y="394" font-size="16" fill="#334155">- Room &amp; ordered queue state</text>
+  <text x="782" y="420" font-size="16" fill="#334155">- Per-room async moderation</text>
+  <text x="782" y="446" font-size="16" fill="#334155">- Host-only 409 skip guard</text>
+  <text x="782" y="472" font-size="16" fill="#334155">- Monotonic member sync</text>
+
+  <!-- 3. Membership Service -->
+  <rect x="1152" y="198" width="268" height="174" rx="14" fill="#FFFFFF" stroke="#D97706" stroke-width="2.5"/>
+  <rect x="1152" y="198" width="268" height="44" rx="14" fill="#D97706"/>
+  <text x="1286" y="227" font-size="18" font-weight="bold" fill="#FFFFFF" text-anchor="middle">3. musicjam-membership</text>
+  <text x="1286" y="268" font-size="17" font-weight="bold" fill="#0F172A" text-anchor="middle">Go Role Authority (:8083)</text>
+  <text x="1172" y="296" font-size="15" fill="#334155">- Host/guest registry (503 fail-closed)</text>
+  <text x="1172" y="322" font-size="15" fill="#334155">- Private session ID isolation</text>
+  <text x="1172" y="348" font-size="15" fill="#92400E" font-weight="bold">- Transactional JSON disk outbox</text>
+
+  <!-- 4. RabbitMQ Broker -->
+  <rect x="1464" y="198" width="252" height="174" rx="14" fill="#FFFBEB" stroke="#B45309" stroke-width="2.5"/>
+  <rect x="1464" y="198" width="252" height="44" rx="14" fill="#B45309"/>
+  <text x="1590" y="227" font-size="18" font-weight="bold" fill="#FFFFFF" text-anchor="middle">4. musicjam-rabbitmq</text>
+  <text x="1590" y="268" font-size="17" font-weight="bold" fill="#78350F" text-anchor="middle">RabbitMQ 4 (:5672)</text>
+  <text x="1482" y="296" font-size="15" fill="#78350F">- Topic: membership.changes</text>
+  <text x="1482" y="322" font-size="15" fill="#78350F">- Publisher confirms &amp; retry</text>
+  <text x="1482" y="348" font-size="15" fill="#78350F">- Durable consumer queue</text>
+
+  <!-- 5. LLM Moderation + Ollama -->
+  <rect x="1140" y="424" width="592" height="184" rx="14" fill="#FAF5FF" stroke="#7C3AED" stroke-width="3"/>
+  <rect x="1140" y="424" width="592" height="44" rx="14" fill="#7C3AED"/>
+  <text x="1436" y="452" font-size="16.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">5. musicjam-llm (Go Moderation :8082 + Local Ollama qwen3:4b)</text>
+  <text x="1158" y="498" font-size="14.5" fill="#2E1065">- Ignores client-submitted titles (blocks metadata spoofing &amp; injection)</text>
+  <text x="1158" y="526" font-size="14.5" fill="#2E1065">- Structured JSON verdicts (allow / block) + 30m cache + 2-slot limiter</text>
+  <text x="1158" y="554" font-size="14.5" fill="#5B21B6" font-weight="bold">- Fail-safe: timeouts, unknown tracks, or errors route to host review</text>
+  <text x="1158" y="582" font-size="14" fill="#6B21A8">Volume: ollama_models (100% local inference, zero cloud LLM cost)</text>
+
+  <!-- 6. YouTube + FakeYouTube Catalog -->
+  <rect x="1140" y="662" width="592" height="170" rx="14" fill="#FFFFFF" stroke="#059669" stroke-width="2.5"/>
+  <rect x="1140" y="662" width="592" height="44" rx="14" fill="#059669"/>
+  <text x="1436" y="690" font-size="16.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">6. musicjam-youtube (:8081) &amp; 7. fake-youtube (:8085 test)</text>
+  <text x="1158" y="734" font-size="14.5" fill="#064E3B">- Server-side YOUTUBE_API_KEY; filters non-embeddable/restricted videos</text>
+  <text x="1158" y="762" font-size="14.5" fill="#064E3B">- Authoritative GET /lookup + 30-min verified metadata cache (512 max)</text>
+  <text x="1158" y="790" font-size="14.5" fill="#047857" font-weight="bold">- FakeYouTube mirrors Data API v3 for zero-quota CI &amp; Locust tests</text>
+
+  <!-- 7/8. Room Persistence DB -->
+  <rect x="760" y="662" width="296" height="170" rx="14" fill="#FFFFFF" stroke="#475569" stroke-width="2.5"/>
+  <rect x="760" y="662" width="296" height="44" rx="14" fill="#475569"/>
+  <text x="908" y="691" font-size="18" font-weight="bold" fill="#FFFFFF" text-anchor="middle">8. musicjam-db (:8084)</text>
+  <text x="908" y="734" font-size="17" font-weight="bold" fill="#0F172A" text-anchor="middle">Atomic JSON Persistence</text>
+  <text x="782" y="764" font-size="15" fill="#334155">- Per-room room_&lt;uuid&gt;.json</text>
+  <text x="782" y="790" font-size="15" fill="#334155">- Temp-file + atomic rename</text>
+  <text x="782" y="816" font-size="15" fill="#334155">- Crash &amp; restart recovery</text>
+
+  <!-- Arrows -->
+  <!-- Browser <-> IFrame -->
+  <line x1="193" y1="502" x2="193" y2="554" stroke="#E11D48" stroke-width="3" marker-end="url(#arrow-http)"/>
+  <text x="206" y="534" font-size="15" font-weight="bold" fill="#9F1239">Playback</text>
+
+  <!-- Browser -> Nginx -->
+  <line x1="338" y1="382" x2="414" y2="382" stroke="#1D4ED8" stroke-width="3.5" marker-end="url(#arrow-http)"/>
+  <text x="376" y="368" font-size="15" font-weight="bold" fill="#1E3A8A" text-anchor="middle">HTTP :8000</text>
+
+  <!-- Nginx -> Core -->
+  <line x1="678" y1="382" x2="752" y2="382" stroke="#1D4ED8" stroke-width="3.5" marker-end="url(#arrow-http)"/>
+  <text x="715" y="368" font-size="15" font-weight="bold" fill="#1E3A8A" text-anchor="middle">/api/*</text>
+
+  <!-- Core -> Membership -->
+  <path d="M 1056 330 L 1104 330 L 1104 280 L 1144 280" fill="none" stroke="#1D4ED8" stroke-width="3" marker-end="url(#arrow-http)"/>
+  <text x="1096" y="264" font-size="15" font-weight="bold" fill="#1E3A8A" text-anchor="middle">Join / Auth</text>
+
+  <!-- Membership -> RabbitMQ -->
+  <line x1="1420" y1="284" x2="1456" y2="284" stroke="#D97706" stroke-width="3.5" stroke-dasharray="7,5" marker-end="url(#arrow-amqp)"/>
+
+  <!-- RabbitMQ -> Core (curved top loop) -->
+  <path d="M 1590 198 L 1590 156 L 950 156 L 950 282" fill="none" stroke="#D97706" stroke-width="3.5" stroke-dasharray="9,6" marker-end="url(#arrow-amqp)"/>
+  <rect x="1145" y="140" width="290" height="30" rx="6" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.5"/>
+  <text x="1290" y="161" font-size="14.5" font-weight="bold" fill="#92400E" text-anchor="middle">AMQP member.added / removed</text>
+
+  <!-- Core -> LLM -->
+  <path d="M 1056 470 L 1096 470 L 1096 516 L 1132 516" fill="none" stroke="#7C3AED" stroke-width="3.5" marker-end="url(#arrow-verify)"/>
+  <text x="1096" y="456" font-size="13.5" font-weight="bold" fill="#5B21B6" text-anchor="middle">/moderate</text>
+
+  <!-- LLM -> YouTube (Anti-spoofing lookup) -->
+  <line x1="1434" y1="608" x2="1434" y2="654" stroke="#7C3AED" stroke-width="3.5" marker-end="url(#arrow-verify)"/>
+  <rect x="1448" y="615" width="256" height="32" rx="6" fill="#F3E8FF" stroke="#A855F7" stroke-width="1.5"/>
+  <text x="1576" y="637" font-size="15" font-weight="bold" fill="#6B21A8" text-anchor="middle">GET /lookup (anti-spoofing)</text>
+
+  <!-- Core -> YouTube (Search) -->
+  <path d="M 1010 510 L 1010 632 L 1230 632 L 1230 654" fill="none" stroke="#1D4ED8" stroke-width="3" marker-end="url(#arrow-http)"/>
+  <text x="1120" y="622" font-size="15" font-weight="bold" fill="#1E3A8A" text-anchor="middle">GET /search?q=...</text>
+
+  <!-- Core -> DB -->
+  <line x1="908" y1="510" x2="908" y2="654" stroke="#1D4ED8" stroke-width="3.5" marker-end="url(#arrow-http)"/>
+  <text x="894" y="590" font-size="15" font-weight="bold" fill="#1E3A8A" text-anchor="end">GET / PUT /rooms</text>
+
+  <!-- Legend Bar -->
+  <rect x="48" y="886" width="1696" height="58" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <line x1="80" y1="915" x2="140" y2="915" stroke="#1D4ED8" stroke-width="4" marker-end="url(#arrow-http)"/>
+  <text x="154" y="921" font-size="17" font-weight="bold" fill="#0F172A">Synchronous HTTP Commands</text>
+
+  <line x1="480" y1="915" x2="540" y2="915" stroke="#D97706" stroke-width="4" stroke-dasharray="8,5" marker-end="url(#arrow-amqp)"/>
+  <text x="554" y="921" font-size="17" font-weight="bold" fill="#92400E">Asynchronous RabbitMQ Event Stream (Outbox + Confirms)</text>
+
+  <line x1="1120" y1="915" x2="1180" y2="915" stroke="#7C3AED" stroke-width="4" marker-end="url(#arrow-verify)"/>
+  <text x="1194" y="921" font-size="17" font-weight="bold" fill="#5B21B6">Local LLM Moderation &amp; Authoritative Metadata Verification</text>
+</svg>

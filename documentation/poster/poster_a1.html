@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Music Jam — A1 Scientific Poster (unibz)</title>
+  <style>
+    @page {
+      size: 594mm 841mm;
+      margin: 0;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 2339px;
+      height: 3311px;
+      background: #FFFFFF;
+      color: #0F172A;
+      font-family: "IBM Plex Sans", "DejaVu Sans", Arial, Helvetica, sans-serif;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+      overflow: hidden;
+    }
+
+    /* Main A1 Canvas: pure white (#FFFFFF) ink-saving background */
+    .poster {
+      width: 2339px;
+      height: 3311px;
+      padding: 36px 56px 26px 56px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      background: #FFFFFF;
+    }
+
+    /* 1. TOP HEADER WITH UNIBZ LOGO */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+      padding-bottom: 20px;
+      border-bottom: 5px solid #007BE4;
+    }
+    .header-left {
+      flex: 1;
+    }
+    .authors-meta {
+      font-size: 29px;
+      font-weight: 600;
+      color: #007BE4;
+      letter-spacing: 0.3px;
+      margin-bottom: 6px;
+    }
+    .poster-title {
+      font-size: 72px;
+      font-weight: 800;
+      line-height: 1.05;
+      color: #0F172A;
+      letter-spacing: -1.2px;
+      margin-bottom: 10px;
+    }
+    .research-question {
+      font-size: 35px; /* > 25 pt on A1 */
+      font-weight: 500;
+      line-height: 1.24;
+      color: #334155;
+    }
+    .unibz-logo {
+      height: 142px;
+      width: auto;
+      flex-shrink: 0;
+    }
+
+    /* SECTION SHELLS: soft grey boxes on pure white canvas */
+    .section-card {
+      background: #EEF2F6;
+      border: 2.5px solid #94A3B8;
+      border-radius: 24px;
+      padding: 18px 28px;
+    }
+    .section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 37px;
+      font-weight: 800;
+      color: #0F172A;
+      margin-bottom: 14px;
+      letter-spacing: -0.3px;
+    }
+    .badge-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: #007BE4;
+      color: #FFFFFF;
+      font-size: 29px;
+      font-weight: 800;
+    }
+
+    /* 2. COMIC STRIP SECTION (PROBLEM -> SOLUTION -> OUTCOME) */
+    .comic-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 26px;
+    }
+    .comic-panel {
+      background: #FFFFFF;
+      border: 2.5px solid #94A3B8;
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .comic-img-wrap {
+      position: relative;
+      width: 100%;
+      height: 442px;
+      background: #E2E8F0;
+      border-bottom: 2.5px solid #CBD5E1;
+    }
+    .comic-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 78%;
+      display: block;
+    }
+    .comic-tag {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      padding: 6px 18px;
+      border-radius: 999px;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    }
+    .tag-problem { background: #DC2626; }
+    .tag-solution { background: #007BE4; }
+    .tag-outcome { background: #16A34A; }
+
+    .comic-caption {
+      padding: 15px 20px;
+      font-size: 33.5px; /* >= 24 pt on A1 */
+      line-height: 1.24;
+      color: #1E293B;
+      font-weight: 500;
+    }
+
+    /* 3. TECH STACK & ARCHITECTURE ROW */
+    .arch-row {
+      display: grid;
+      grid-template-columns: 518px 1624px;
+      gap: 24px;
+      align-items: stretch;
+    }
+    .stack-list {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .stack-item {
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: #E2E8F0;
+      border: 1.5px solid #CBD5E1;
+      border-left: 8px solid #007BE4;
+      font-size: 33.5px; /* >= 24 pt on A1 */
+      line-height: 1.2;
+      color: #1E293B;
+      display: block;
+      flex: 1;
+    }
+    .stack-item strong {
+      display: block;
+      font-weight: 800;
+      color: #0F172A;
+      margin-bottom: 2px;
+    }
+    .stack-item.amqp { border-left-color: #D97706; }
+    .stack-item.llm  { border-left-color: #7C3AED; }
+    .stack-item.yt   { border-left-color: #059669; }
+    .stack-item strong {
+      font-weight: 800;
+      color: #0F172A;
+      margin-right: 6px;
+    }
+
+    .arch-visual-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .arch-diagram-full {
+      width: 1624px;
+      height: 872px; /* Exact 1772:952 aspect ratio -> huge edge-to-edge diagram */
+      border-radius: 18px;
+      border: 2px solid #CBD5E1;
+      background: #FFFFFF;
+      overflow: hidden;
+    }
+    .arch-diagram-full img {
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      display: block;
+    }
+    .fig-caption {
+      font-size: 33.5px; /* >= 24 pt on A1 */
+      line-height: 1.22;
+      color: #334155;
+    }
+    .fig-caption strong {
+      color: #0F172A;
+    }
+
+    /* 4. SOFTWARE & LOAD TESTING ROW */
+    .testing-grid {
+      display: grid;
+      grid-template-columns: 1.04fr 0.96fr;
+      gap: 28px;
+    }
+    .chart-block {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg-heading {
+      font-size: 35px;
+      font-weight: 800;
+      line-height: 1.18;
+      color: #0F172A;
+    }
+    .chart-img-box {
+      border-radius: 16px;
+      border: 2px solid #CBD5E1;
+      background: #FFFFFF;
+      overflow: hidden;
+      height: 540px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .chart-img-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    /* 5. WHAT WE LEARNED & NEXT STEPS */
+    .learned-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+    }
+    .learned-box {
+      background: #E2E8F0;
+      border: 2px solid #94A3B8;
+      border-top: 7px solid #007BE4;
+      border-radius: 16px;
+      padding: 15px 20px;
+      font-size: 33.5px; /* >= 24 pt on A1 */
+      line-height: 1.22;
+      color: #1E293B;
+    }
+    .learned-box.docker { border-top-color: #059669; }
+    .learned-box.next   { border-top-color: #7C3AED; }
+    .learned-box strong {
+      display: block;
+      font-size: 34.5px;
+      color: #0F172A;
+      margin-bottom: 4px;
+    }
+
+    /* 6. FOOTER: SOURCES & GITHUB QR */
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 28px;
+      padding-top: 12px;
+      border-top: 3px solid #CBD5E1;
+    }
+    .sources {
+      flex: 1;
+      font-size: 26px;
+      line-height: 1.32;
+      color: #475569;
+    }
+    .sources strong {
+      color: #0F172A;
+    }
+    .qr-card {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      background: #EEF2F6;
+      border: 2.5px solid #94A3B8;
+      border-radius: 16px;
+      padding: 10px 20px;
+      flex-shrink: 0;
+    }
+    .qr-card img {
+      width: 132px;
+      height: 132px;
+      object-fit: contain;
+      display: block;
+    }
+    .qr-label {
+      font-size: 33.5px;
+      font-weight: 700;
+      line-height: 1.18;
+      color: #0F172A;
+    }
+    .qr-url {
+      display: block;
+      font-size: 24px;
+      font-weight: 500;
+      color: #007BE4;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <main class="poster">
+
+    <!-- HEADER + UNIBZ LOGO -->
+    <header class="header">
+      <div class="header-left">
+        <div class="authors-meta" data-exempt="true">Florian Wierer · Felix Hinteregger &nbsp;|&nbsp; Faculty of Engineering — Coding Capstone</div>
+        <h1 class="poster-title">Music Jam: AI-Moderated Shared Party Queues</h1>
+        <p class="research-question">Can Go microservices and local LLM moderation prevent party-queue chaos at scale?</p>
+      </div>
+      <img class="unibz-logo" src="./charts/00_unibz_logo.svg" alt="unibz — Free University of Bozen-Bolzano">
+    </header>
+
+    <!-- 1. COMIC: PROBLEM -> SOLUTION -> OUTCOME -->
+    <section class="section-card">
+      <h2 class="section-label"><span class="badge-num" data-exempt="true">1</span> Why &amp; How? Party Scenario</h2>
+      <div class="comic-grid">
+        <article class="comic-panel">
+          <div class="comic-img-wrap">
+            <img src="./comic/panel1_party_line_problem.png" alt="Home party guests lining up at host laptop">
+            <span class="comic-tag tag-problem">PROBLEM</span>
+          </div>
+          <p class="comic-caption">Guests queue at one host laptop demanding clashing songs—causing chaos and crashes.</p>
+        </article>
+
+        <article class="comic-panel">
+          <div class="comic-img-wrap">
+            <img src="./comic/panel2_qr_ai_solution.png" alt="QR scan and local AI microservice filtering">
+            <span class="comic-tag tag-solution">SOLUTION</span>
+          </div>
+          <p class="comic-caption">Guests scan a QR code; local qwen3:4b verifies YouTube titles and filters genres.</p>
+        </article>
+
+        <article class="comic-panel">
+          <div class="comic-img-wrap">
+            <img src="./comic/panel3_shared_jam_outcome.png" alt="Relaxed host and guests enjoying coherent music queue">
+            <span class="comic-tag tag-outcome">OUTCOME</span>
+          </div>
+          <p class="comic-caption">One speaker plays a coherent queue; uncertain requests route to host review.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 2. TECH STACK (WHY) & MICROSERVICE ARCHITECTURE -->
+    <section class="section-card">
+      <h2 class="section-label"><span class="badge-num" data-exempt="true">2</span> Tech Stack &amp; Architecture</h2>
+      <div class="arch-row">
+        <div class="stack-list">
+          <div class="stack-item"><strong>Nginx:</strong>Single :8000 API gateway.</div>
+          <div class="stack-item"><strong>Go:</strong>Fast, isolated microservices.</div>
+          <div class="stack-item"><strong>Docker:</strong>7 services + FakeYouTube.</div>
+          <div class="stack-item amqp"><strong>RabbitMQ:</strong>Disk-outbox member sync.</div>
+          <div class="stack-item llm"><strong>Ollama qwen3:4b:</strong>Local JSON moderation.</div>
+          <div class="stack-item yt"><strong>YouTube + QR:</strong>Zero-login host playback.</div>
+        </div>
+
+        <div class="arch-visual-col">
+          <div class="arch-diagram-full">
+            <img src="./charts/01_architecture_microservices.svg" alt="7-container microservice architecture">
+          </div>
+          <p class="fig-caption"><strong>Figure 1:</strong> Nginx routes <code>/api/*</code> to Go Core, RabbitMQ outbox events, and spoof-checked local LLM.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. TESTING & EMPIRICAL RESULTS -->
+    <section class="section-card">
+      <h2 class="section-label"><span class="badge-num" data-exempt="true">3</span> Software &amp; Load Testing</h2>
+      <div class="testing-grid">
+        <div class="chart-block">
+          <h3 class="msg-heading">Sustains 1,718 req/s peak and 0% errors up to 2,300 users</h3>
+          <div class="chart-img-box">
+            <img src="./charts/02_locust_scalability_curve.svg" alt="Locust scalability curve">
+          </div>
+          <p class="fig-caption"><strong>Figure 2:</strong> Locust (113,100 requests; p50 = 91 ms) saturates JSON locks above 3,800 users.</p>
+        </div>
+
+        <div class="chart-block">
+          <h3 class="msg-heading">31 Go -race tests verify fail-safe LLM and outbox recovery</h3>
+          <div class="chart-img-box">
+            <img src="./charts/03_testing_and_llm_pipeline.svg" alt="31 Go automated tests and LLM pipeline">
+          </div>
+          <p class="fig-caption"><strong>Figure 3:</strong> FakeYouTube enables zero-quota CI; AI errors trigger host review.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. WHAT WE LEARNED, LIMITATION & NEXT STEP -->
+    <section class="section-card">
+      <h2 class="section-label"><span class="badge-num" data-exempt="true">4</span> What We Learned &amp; Next</h2>
+      <div class="learned-grid">
+        <div class="learned-box">
+          <strong>Microservice Routing</strong>
+          Gateway ingress and RabbitMQ outboxes isolate service faults.
+        </div>
+        <div class="learned-box docker">
+          <strong>Docker &amp; Planning</strong>
+          Healthchecks and bounded contexts enabled parallel sprints.
+        </div>
+        <div class="learned-box next">
+          <strong>Limit &amp; Next Step</strong>
+          JSON locks (&gt;3.8k users) motivate Redis migration.
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER: REFERENCES & QR CODE -->
+    <footer class="footer">
+      <div class="sources" data-exempt="true">
+        <strong>References:</strong>
+        [1] Qwen Team (2025), <em>Qwen3 Technical Report</em> &amp; Ollama Structured Outputs (<code>qwen3:4b</code>). &nbsp;
+        [2] C. Richardson (2018), <em>Microservices Patterns</em> (Transactional Outbox &amp; RabbitMQ Confirms). &nbsp;
+        [3] Locust Distributed Load Testing (<code>FastHttpUser</code>) &amp; YouTube Data / IFrame APIs (2026).
+      </div>
+      <div class="qr-card">
+        <img src="./charts/04_qr_square_only.svg" alt="QR Code to GitHub repository">
+        <div class="qr-label">
+          Code &amp; benchmarks
+          <span class="qr-url" data-exempt="true">github.com/FullStackKlerant/musicjam</span>
+        </div>
+      </div>
+    </footer>
+
+  </main>
+</body>
+</html>

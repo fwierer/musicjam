@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 960" width="1800" height="960" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="arr-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#16A34A"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1800" height="960" rx="20" fill="#FFFFFF"/>
+  <rect x="16" y="16" width="1768" height="928" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+
+  <!-- Message-driven Heading -->
+  <text x="56" y="72" font-size="31" font-weight="bold" fill="#0F172A">31 Automated Go Tests &amp; Anti-Spoofing Gate Guarantee Fail-Safe Moderation</text>
+  <text x="56" y="108" font-size="20" fill="#475569">Every microservice boundary is verified with Go -race tests and zero-quota FakeYouTube E2E contracts</text>
+
+  <!-- Left Card: 31 Go Automated Tests -->
+  <rect x="48" y="144" width="836" height="768" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <text x="76" y="192" font-size="24" font-weight="bold" fill="#0F172A">A. Automated Software Test Suite (31 Go Tests + Locust)</text>
+  <text x="76" y="218" font-size="16" fill="#64748B">5 independent Go modules tested with race detection (-race) and fault injection</text>
+  <text x="76" y="250" font-size="20" font-weight="bold" fill="#0F172A">Membership + Outbox + RabbitMQ</text><rect x="76" y="262" width="594" height="34" rx="8" fill="#D97706"/><text x="684" y="286" font-size="21" font-weight="bold" fill="#D97706">13 passed</text><text x="76" y="318" font-size="16" fill="#475569">Race safety, disk outbox crash recovery, AMQP confirms, 503 fail-closed</text><text x="76" y="366" font-size="20" font-weight="bold" fill="#0F172A">Jam Session Core &amp; Room Domain</text><rect x="76" y="378" width="365" height="34" rx="8" fill="#1D4ED8"/><text x="455" y="402" font-size="21" font-weight="bold" fill="#1D4ED8">8 passed</text><text x="76" y="434" font-size="16" fill="#475569">Ordered admission queue, host-only 409 skip guard, LAN QR IP origin</text><text x="76" y="482" font-size="20" font-weight="bold" fill="#0F172A">YouTube &amp; FakeYouTube Catalog</text><rect x="76" y="494" width="274" height="34" rx="8" fill="#059669"/><text x="364" y="518" font-size="21" font-weight="bold" fill="#059669">6 passed</text><text x="76" y="550" font-size="16" fill="#475569">Data API v3 contract parity, embed/age filtering, 30-min lookup cache</text><text x="76" y="598" font-size="20" font-weight="bold" fill="#0F172A">Local LLM Moderation (qwen3:4b)</text><rect x="76" y="610" width="137" height="34" rx="8" fill="#7C3AED"/><text x="227" y="634" font-size="21" font-weight="bold" fill="#7C3AED">3 passed</text><text x="76" y="666" font-size="16" fill="#475569">Structured JSON verdicts, malformed output guard, outage fallback</text><text x="76" y="714" font-size="20" font-weight="bold" fill="#0F172A">Atomic JSON Database Service</text><rect x="76" y="726" width="48" height="34" rx="8" fill="#475569"/><text x="138" y="750" font-size="21" font-weight="bold" fill="#475569">1 passed</text><text x="76" y="782" font-size="16" fill="#475569">Per-room JSON CRUD validation &amp; atomic temp-file rename</text>
+  <rect x="76" y="828" width="780" height="60" rx="10" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.5"/>
+  <text x="96" y="865" font-size="18" font-weight="bold" fill="#1E3A8A">+ Multi-Worker Locust Suite (1,213 LOC): Full E2E host/guest/kick/reconnect journeys</text>
+
+  <!-- Right Card: Anti-Spoofing LLM Gate -->
+  <rect x="916" y="144" width="836" height="768" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <text x="944" y="192" font-size="24" font-weight="bold" fill="#0F172A">B. Spoof-Resistant Local LLM Moderation Pipeline</text>
+  <text x="944" y="218" font-size="16" fill="#64748B">Untrusted browser metadata is discarded before prompting local Ollama (qwen3:4b)</text>
+
+  <!-- Step 1 -->
+  <rect x="1034" y="250" width="600" height="88" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/>
+  <text x="1334" y="286" font-size="19" font-weight="bold" fill="#0F172A" text-anchor="middle">1. Guest Request: POST /api/room/requests</text>
+  <text x="1334" y="316" font-size="16" fill="#475569" text-anchor="middle">Submits videoId + untrusted client label -&gt; HTTP 202 Pending</text>
+
+  <line x1="1334" y1="338" x2="1334" y2="378" stroke="#334155" stroke-width="3" marker-end="url(#arr-dark)"/>
+
+  <!-- Step 2 -->
+  <rect x="1034" y="384" width="600" height="96" rx="12" fill="#ECFDF5" stroke="#059669" stroke-width="2.5"/>
+  <text x="1334" y="420" font-size="19" font-weight="bold" fill="#065F46" text-anchor="middle">2. Server-Side Metadata Verification (musicjam-youtube)</text>
+  <text x="1334" y="448" font-size="16" fill="#047857" text-anchor="middle">musicjam-llm calls GET /lookup?id=&lt;videoId&gt; directly</text>
+  <text x="1334" y="470" font-size="15" fill="#065F46" text-anchor="middle">Prevents title spoofing; caches canonical title &amp; channel (30m TTL)</text>
+
+  <line x1="1334" y1="480" x2="1334" y2="520" stroke="#334155" stroke-width="3" marker-end="url(#arr-dark)"/>
+
+  <!-- Step 3 -->
+  <rect x="1034" y="526" width="600" height="96" rx="12" fill="#FAF5FF" stroke="#7C3AED" stroke-width="2.5"/>
+  <text x="1334" y="562" font-size="19" font-weight="bold" fill="#4C1D95" text-anchor="middle">3. Local Ollama Inference (qwen3:4b Structured JSON)</text>
+  <text x="1334" y="590" font-size="16" fill="#5B21B6" text-anchor="middle">Strict schema validation: only valid allow / block JSON accepted</text>
+  <text x="1334" y="612" font-size="15" fill="#6D28D9" text-anchor="middle">Runs outside global room mutex; 30m verdict cache per genre + track</text>
+
+  <!-- Branch Arrows to 3 Verdicts -->
+  <path d="M 1180 622 L 1054 696" fill="none" stroke="#16A34A" stroke-width="3.5" marker-end="url(#arr-green)"/>
+  <line x1="1334" y1="622" x2="1334" y2="696" stroke="#D97706" stroke-width="3.5" marker-end="url(#arr-amber)"/>
+  <path d="M 1488 622 L 1614 696" fill="none" stroke="#DC2626" stroke-width="3.5" marker-end="url(#arr-red)"/>
+
+  <!-- Outcome 1: Allow -->
+  <rect x="946" y="704" width="236" height="176" rx="12" fill="#DCFCE7" stroke="#16A34A" stroke-width="2.5"/>
+  <text x="1064" y="742" font-size="21" font-weight="bold" fill="#14532D" text-anchor="middle">ALLOW</text>
+  <text x="1064" y="774" font-size="16" fill="#166534" text-anchor="middle">Matches room genre</text>
+  <text x="1064" y="804" font-size="15" fill="#14532D" text-anchor="middle">Admitted to playable</text>
+  <text x="1064" y="826" font-size="15" fill="#14532D" text-anchor="middle">queue in strict</text>
+  <text x="1064" y="848" font-size="15" fill="#14532D" text-anchor="middle">request order</text>
+
+  <!-- Outcome 2: Review (Fail-Safe) -->
+  <rect x="1202" y="704" width="264" height="176" rx="12" fill="#FEF3C7" stroke="#D97706" stroke-width="2.5"/>
+  <text x="1334" y="742" font-size="21" font-weight="bold" fill="#78350F" text-anchor="middle">REVIEW (Fail-Safe)</text>
+  <text x="1334" y="772" font-size="15" fill="#92400E" text-anchor="middle">Lookup error, LLM timeout,</text>
+  <text x="1334" y="794" font-size="15" fill="#92400E" text-anchor="middle">or uncertain metadata</text>
+  <text x="1334" y="826" font-size="15" font-weight="bold" fill="#78350F" text-anchor="middle">Never silently approves:</text>
+  <text x="1334" y="848" font-size="15" font-weight="bold" fill="#78350F" text-anchor="middle">Host decides manually</text>
+
+  <!-- Outcome 3: Block -->
+  <rect x="1486" y="704" width="236" height="176" rx="12" fill="#FEE2E2" stroke="#DC2626" stroke-width="2.5"/>
+  <text x="1604" y="742" font-size="21" font-weight="bold" fill="#7F1D1D" text-anchor="middle">BLOCK</text>
+  <text x="1604" y="774" font-size="16" fill="#991B1B" text-anchor="middle">Off-genre track</text>
+  <text x="1604" y="804" font-size="15" fill="#7F1D1D" text-anchor="middle">Excluded from queue</text>
+  <text x="1604" y="826" font-size="15" fill="#7F1D1D" text-anchor="middle">with AI explanation;</text>
+  <text x="1604" y="848" font-size="15" fill="#7F1D1D" text-anchor="middle">Host can override</text>
+</svg>
